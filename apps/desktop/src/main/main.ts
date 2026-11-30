@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { app } from "electron";
+import { app, Menu } from "electron";
 import { registerIpc } from "./ipc.ts";
 import { startServer } from "./server-process.ts";
 import { createMainWindow } from "./window.ts";
@@ -9,6 +9,9 @@ app.setName(app.isPackaged ? "Kosmos" : "Kosmos Dev");
 
 async function boot(): Promise<void> {
   await app.whenReady();
+  // The title bar is ours now, so there's no menu bar to hang one on. macOS keeps its menu: that's
+  // where copy, paste and quit live there.
+  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   const mainDir = import.meta.dirname;
   const server = await startServer(join(mainDir, "server.js"), app.getPath("userData"));
   app.once("will-quit", () => server.stop());

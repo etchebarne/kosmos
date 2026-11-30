@@ -58,6 +58,8 @@ The renderer's look lives in `apps/desktop/src/renderer/styles/`, in three layer
 
 Components are shadcn's (Base UI primitives) in `components/ui/`, restyled with those utilities, after Cult UI's textured buttons and cards. Agent logos are each vendor's own mark (from LobeHub's MIT icon set) in `assets/agent-logos/`, with tiles stripped so they all sit on the surface alike. `.dark` on `<html>` follows the OS; every layer is also declared on `.light` and `.dark`, so a panel can force its own theme.
 
+The page draws the title bar (`components/window/TitleBar.tsx`); the OS keeps its window buttons through Electron's Window Controls Overlay, so snapping, double-click to maximize and the user's button layout still work. The main process paints those buttons and the window background in the theme's colors and follows the OS theme. Windows and Linux have no menu bar; macOS keeps its menu, which is where copy, paste and quit live.
+
 ## Toolchain
 
 - **One runtime: Node.** Electron is Node, the server runs on Node, and native modules we'll need (`node-pty`) target Node's ABI, so nothing else touches the code.

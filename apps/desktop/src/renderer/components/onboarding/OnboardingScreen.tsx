@@ -4,6 +4,7 @@ import { useFirstPaint } from "../../lib/first-paint.ts";
 import { useAgents } from "../../stores/agents-store.ts";
 import { useOnboarding } from "../../stores/onboarding-store.ts";
 import { Button } from "../ui/button.tsx";
+import { TitleBar } from "../window/TitleBar.tsx";
 import { AgentCard } from "./AgentCard.tsx";
 import { JobDialog } from "./JobDialog.tsx";
 
@@ -44,47 +45,50 @@ export function OnboardingScreen() {
   };
 
   return (
-    <div className="flex h-screen overflow-y-auto [scrollbar-gutter:stable_both-edges]">
-      {/* `my-auto` centers it while it fits and lets it scroll from the top once it doesn't. */}
-      <main
-        className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center px-8 py-12"
-        data-entrance={painted ? "running" : "pending"}
-      >
-        <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise(12, 0)}>{firstRun ? "Set up your agents" : "Agents"}</h1>
-        {firstRun && (
-          <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise(12, 0)}>
-            Kosmos installs, signs in and updates your coding agents. Get one ready to start.
-          </p>
-        )}
-        <ul className="mt-10 grid w-full grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
-          {agents.map((agent, index) => (
-            <AgentCard
-              key={agent.id}
-              agent={agent}
-              enterDelay={cardDelay(index)}
-              onOpenJob={() => {
-                setViewing(agent.id);
-                setJobOpen(true);
-              }}
-            />
-          ))}
-        </ul>
-        <div className="rise-in mt-8 flex gap-2" style={rise(0, BUTTONS_DELAY)}>
+    <div className="flex h-screen flex-col">
+      <TitleBar />
+      <div className="flex min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
+        {/* `my-auto` centers it while it fits and lets it scroll from the top once it doesn't. */}
+        <main
+          className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center px-8 py-12"
+          data-entrance={painted ? "running" : "pending"}
+        >
+          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise(12, 0)}>{firstRun ? "Set up your agents" : "Agents"}</h1>
           {firstRun && (
-            <Button variant="ghost" onClick={finish}>
-              Skip for now
-            </Button>
+            <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise(12, 0)}>
+              Kosmos installs, signs in and updates your coding agents. Get one ready to start.
+            </p>
           )}
-          <Button
-            ref={continueButton}
-            aria-disabled={!canFinish}
-            {...(canFinish ? {} : { title: "Get at least one agent ready first" })}
-            onClick={proceed}
-          >
-            {firstRun ? "Continue" : "Done"}
-          </Button>
-        </div>
-      </main>
+          <ul className="mt-10 grid w-full grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
+            {agents.map((agent, index) => (
+              <AgentCard
+                key={agent.id}
+                agent={agent}
+                enterDelay={cardDelay(index)}
+                onOpenJob={() => {
+                  setViewing(agent.id);
+                  setJobOpen(true);
+                }}
+              />
+            ))}
+          </ul>
+          <div className="rise-in mt-8 flex gap-2" style={rise(0, BUTTONS_DELAY)}>
+            {firstRun && (
+              <Button variant="ghost" onClick={finish}>
+                Skip for now
+              </Button>
+            )}
+            <Button
+              ref={continueButton}
+              aria-disabled={!canFinish}
+              {...(canFinish ? {} : { title: "Get at least one agent ready first" })}
+              onClick={proceed}
+            >
+              {firstRun ? "Continue" : "Done"}
+            </Button>
+          </div>
+        </main>
+      </div>
       <JobDialog
         agent={agents.find((agent) => agent.id === viewing) ?? null}
         open={jobOpen}
