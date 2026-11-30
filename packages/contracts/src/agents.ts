@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineEvent } from "./event.ts";
 import { defineMethod } from "./method.ts";
 
-export const AgentIdSchema = z.enum(["claude", "codex", "gemini", "opencode", "cursor", "grok"]);
+export const AgentIdSchema = z.enum(["claude", "codex", "gemini", "opencode", "grok"]);
 export type AgentId = z.infer<typeof AgentIdSchema>;
 
 /** How the agent's CLI got onto this machine; it decides how Kosmos can update it. */

@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { parseClaudeAuthStatus } from "../src/agents/claude.ts";
 import { parseCodexAuthStatus, parseCodexReleaseTag } from "../src/agents/codex.ts";
 import { parseHomebrewVersion, parseOutdatedVersion } from "../src/agents/latest-version.ts";
-import { parseCursorAuthStatus } from "../src/agents/cursor.ts";
 import { checkGeminiAuth, parseSelectedAuthType } from "../src/agents/gemini.ts";
 import { parseGrokAuthStatus } from "../src/agents/grok.ts";
 import { npmPackageFor, parseOpenCodeAuthStatus } from "../src/agents/opencode.ts";
@@ -39,20 +38,6 @@ describe("auth status", () => {
     expect(parseCodexAuthStatus({ ...output(""), timedOut: true, exitCode: null })).toEqual({ status: "unknown", account: null });
   });
 
-  test("Cursor", () => {
-    const json = (value: object) => output(JSON.stringify(value));
-    expect(parseCursorAuthStatus(json({ status: "unauthenticated", isAuthenticated: false }))).toEqual({
-      status: "unauthenticated",
-      account: null,
-    });
-    expect(parseCursorAuthStatus(json({ status: "partially-authenticated" }))).toEqual({ status: "unauthenticated", account: null });
-    expect(parseCursorAuthStatus(json({ status: "authenticated", userInfo: { email: "a@b.c" } }))).toEqual({
-      status: "authenticated",
-      account: "a@b.c",
-    });
-    expect(parseCursorAuthStatus(output("Not logged in"))).toEqual({ status: "unknown", account: null });
-    expect(parseCursorAuthStatus(output("network error", 1))).toEqual({ status: "unknown", account: null });
-  });
 
   test("Grok reads the first line of `grok models`", () => {
     const signedIn = "You are logged in with grok.com.\n\nDefault model: grok-4.7\n";

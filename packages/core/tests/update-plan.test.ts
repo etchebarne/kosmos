@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { claude } from "../src/agents/claude.ts";
 import { codex } from "../src/agents/codex.ts";
-import { cursor } from "../src/agents/cursor.ts";
 import { gemini } from "../src/agents/gemini.ts";
 import { grok } from "../src/agents/grok.ts";
 import { opencode } from "../src/agents/opencode.ts";
@@ -27,17 +26,6 @@ describe("planUpdate", () => {
     expect(plan.action?.env).toEqual({ CODEX_HOME: "/home/u/.codex-work" });
   });
 
-  test("Cursor updates itself", () => {
-    const real = "/home/u/.local/share/cursor-agent/versions/2026.11.22-e9042b2/cursor-agent";
-    expect(planUpdate(cursor, at("/home/u/.local/bin/cursor-agent", real)).action).toEqual({
-      executable: "/home/u/.local/bin/cursor-agent",
-      args: ["update"],
-    });
-  });
-
-  test("Cursor anywhere else is the user's to update", () => {
-    expect(planUpdate(cursor, at("/opt/cursor/cursor-agent"))).toEqual({ channel: "unknown", ...MANUAL });
-  });
 
   test("script-installed Grok updates the GROK_HOME that owns it", () => {
     const real = "/home/u/.grok/downloads/grok-1.0.92-linux-x86_64";

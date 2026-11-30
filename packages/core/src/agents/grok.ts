@@ -7,9 +7,10 @@ const NPM_PACKAGE = "@xai-official/grok";
 // The install script keeps releases in <GROK_HOME>/downloads and links <GROK_HOME>/bin/grok to one.
 const SCRIPT_INSTALL = /^(.*)\/downloads\/grok-[^/]+$/;
 
+/** Grok Build's terminal agent; it took over from the Cursor CLI when Cursor became Grok Build. */
 export const grok: AgentDefinition = {
   id: "grok",
-  name: "Grok",
+  name: "Grok Build",
   command: "grok",
   // npm's latest tracks the stable channel that `grok update` installs.
   npmPackage: NPM_PACKAGE,
