@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Matches the machine-wide npm policy: skip releases younger than 3 days.
+minimumReleaseAge: 4320
+
+# Only these packages may run install scripts.
+onlyBuiltDependencies:
+  - node-pty

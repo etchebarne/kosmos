@@ -1,0 +1,39 @@
+import type { ServerEvent, ServerInfo } from "@kosmos/contracts";
+import { createAgentService, type AgentService } from "./agents/agent-service.ts";
+import { createOnboarding, type Onboarding } from "./onboarding.ts";
+import { describeServer } from "./server-info.ts";
+import { openSettingsStore } from "./settings/settings-store.ts";
+
+/** The application: every state transition and policy decision lives behind this object. */
+export interface Kosmos {
+  serverInfo(): ServerInfo;
+  readonly agents: AgentService;
+  readonly onboarding: Onboarding;
+  onEvent(listener: (event: ServerEvent) => void): () => void;
+}
+
+export interface KosmosOptions {
+  readonly version: string;
+  readonly startedAt: Date;
+  readonly dataDir: string;
+  /** The environment agents run with; Kosmos strips its own variables before passing it on. */
+  readonly env: NodeJS.ProcessEnv;
+}
+
+export async function createKosmos(options: KosmosOptions): Promise<Kosmos> {
+  const listeners = new Set<(event: ServerEvent) => void>();
+  const emit = (event: ServerEvent) => listeners.forEach((listener) => listener(event));
+  const settings = await openSettingsStore(options.dataDir);
+  const agents = createAgentService({ env: options.env, emit });
+  agents.refresh();
+  const info = describeServer(options);
+  return {
+    serverInfo: () => info,
+    agents,
+    onboarding: createOnboarding(settings, () => new Date()),
+    onEvent(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

@@ -1,0 +1,125 @@
+/*
+ * Depth: how surfaces sit in space. Light comes from above, so raised things catch a highlight on
+ * their top edge and drop a shadow below; recessed things are shaded on top instead. Each layer is
+ * a dark outer edge plus a faint inner rim, which reads as a bevel without nesting elements.
+ */
+:root,
+.light,
+.dark {
+  --edge: var(--gray-a7);
+  --rim: var(--white-a10);
+  --highlight: white;
+  --shade-top: var(--gray-1);
+  --shade-bottom: var(--gray-3);
+  --recess: var(--gray-a2);
+
+  --drop-sm: 0 1px 2px var(--black-a3);
+  --drop-md: 0 1px 2px var(--black-a3), 0 4px 12px var(--black-a2);
+  --drop-lg: 0 2px 4px var(--black-a3), 0 12px 32px var(--black-a4);
+  --sunken: inset 0 1px 2px var(--black-a3);
+}
+
+.dark {
+  --edge: var(--black-a11);
+  --rim: var(--white-a3);
+  --highlight: var(--white-a5);
+  --shade-top: var(--gray-4);
+  --shade-bottom: var(--gray-3);
+  --recess: var(--black-a5);
+
+  --drop-sm: 0 1px 2px var(--black-a6);
+  --drop-md: 0 1px 2px var(--black-a6), 0 6px 16px var(--black-a5);
+  --drop-lg: 0 2px 4px var(--black-a7), 0 16px 40px var(--black-a8);
+  --sunken: inset 0 1px 3px var(--black-a8);
+}
+
+/* Neutral buttons and toggles: a lit, bevelled key that sinks when pressed. */
+@utility depth-control {
+  border-color: var(--edge);
+  /* Under the gradient, so a press fades between two colors instead of from transparent. */
+  background-color: var(--shade-bottom);
+  background-image: linear-gradient(to bottom, var(--shade-top), var(--shade-bottom));
+  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px var(--rim), var(--drop-sm);
+
+  @media (hover: hover) {
+    &:hover {
+      background-image: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--shade-top), var(--foreground) 5%),
+        color-mix(in oklab, var(--shade-bottom), var(--foreground) 5%)
+      );
+    }
+  }
+  &:active:not([aria-disabled="true"], :disabled) {
+    background-image: none;
+    background-color: var(--shade-bottom);
+    box-shadow: var(--sunken);
+  }
+}
+
+/* Colored buttons. The hue comes from `--tint`, the primary color unless a variant sets one. */
+@utility depth-tinted {
+  --tint-base: var(--tint, var(--primary));
+  border-color: color-mix(in oklab, var(--tint-base), black 45%);
+  background-color: var(--tint-base);
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--tint-base), white 16%),
+    var(--tint-base)
+  );
+  box-shadow: inset 0 1px 0 var(--white-a6), inset 0 0 0 1px var(--white-a2), var(--drop-sm);
+
+  @media (hover: hover) {
+    &:hover {
+      background-image: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--tint-base), white 24%),
+        color-mix(in oklab, var(--tint-base), white 6%)
+      );
+    }
+  }
+  &:active:not([aria-disabled="true"], :disabled) {
+    background-image: none;
+    background-color: color-mix(in oklab, var(--tint-base), black 10%);
+    box-shadow: inset 0 1px 3px var(--black-a6);
+  }
+}
+
+/* Cards and panels: a bevelled slab resting on the canvas. */
+@utility depth-surface {
+  border: 1px solid var(--edge);
+  background-image: linear-gradient(
+    to bottom,
+    var(--card),
+    color-mix(in oklab, var(--card), var(--background) 60%)
+  );
+  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px var(--rim), var(--drop-md);
+}
+
+/* Menus, popovers and dialogs: the same slab, lifted higher. */
+@utility depth-overlay {
+  border: 1px solid var(--edge);
+  background-color: var(--popover);
+  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px var(--rim), var(--drop-lg);
+}
+
+/* Inputs, tracks and wells: cut into the surface, with a lit lip below. */
+@utility depth-well {
+  border-color: var(--edge);
+  background-color: var(--recess);
+  box-shadow: var(--sunken), 0 1px 0 var(--rim);
+}
+
+/* Text-only buttons: flat at rest, a faint raised fill on hover, sunk while pressed. */
+@utility depth-ghost {
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--accent);
+      box-shadow: inset 0 1px 0 var(--rim);
+    }
+  }
+  &:active:not([aria-disabled="true"], :disabled) {
+    background-color: var(--recess);
+    box-shadow: var(--sunken);
+  }
+}

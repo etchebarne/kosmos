@@ -1,0 +1,43 @@
+import type { EventPayload } from "./event.ts";
+import {
+  agentJobOutput,
+  agentsCancelJob,
+  agentsInstall,
+  agentsList,
+  agentsRefresh,
+  agentsResizeJob,
+  agentsSignIn,
+  agentsUpdate,
+  agentsWriteJobInput,
+  agentUpdated,
+} from "./agents.ts";
+import { onboardingComplete, onboardingState } from "./onboarding.ts";
+import { serverInfo } from "./server.ts";
+
+export const methods = {
+  [serverInfo.name]: serverInfo,
+  [agentsList.name]: agentsList,
+  [agentsRefresh.name]: agentsRefresh,
+  [agentsInstall.name]: agentsInstall,
+  [agentsUpdate.name]: agentsUpdate,
+  [agentsSignIn.name]: agentsSignIn,
+  [agentsCancelJob.name]: agentsCancelJob,
+  [agentsWriteJobInput.name]: agentsWriteJobInput,
+  [agentsResizeJob.name]: agentsResizeJob,
+  [onboardingState.name]: onboardingState,
+  [onboardingComplete.name]: onboardingComplete,
+} as const;
+
+export type Methods = typeof methods;
+
+export const events = {
+  [agentUpdated.name]: agentUpdated,
+  [agentJobOutput.name]: agentJobOutput,
+} as const;
+
+export type Events = typeof events;
+
+/** One pushed event as core emits it, before it is put on the wire. */
+export type ServerEvent = {
+  [Name in keyof Events]: { readonly name: Name; readonly payload: EventPayload<Events[Name]> };
+}[keyof Events];

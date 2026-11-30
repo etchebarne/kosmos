@@ -1,0 +1,62 @@
+/*
+ * Semantic tokens: what each color is for, in shadcn's vocabulary so its components work unchanged.
+ * Every value is a palette alias; light and dark only differ where surfaces stack the other way.
+ */
+:root,
+.light,
+.dark {
+  --radius: 0.625rem;
+
+  --background: var(--gray-2);
+  --foreground: var(--gray-12);
+  --card: var(--gray-1);
+  --card-foreground: var(--gray-12);
+  --popover: var(--gray-1);
+  --popover-foreground: var(--gray-12);
+
+  /* Neutral on purpose: the strongest contrast in the theme, not a hue. */
+  --primary: var(--gray-12);
+  --primary-foreground: var(--gray-1);
+  --secondary: var(--gray-3);
+  --secondary-foreground: var(--gray-12);
+  --muted: var(--gray-3);
+  --muted-foreground: var(--gray-11);
+  /* shadcn's "accent" is the hover and highlight fill, not the brand color. */
+  --accent: var(--gray-a4);
+  --accent-foreground: var(--gray-12);
+
+  --destructive: var(--danger-9);
+  --destructive-foreground: var(--danger-11);
+  --success: var(--success-9);
+  --success-foreground: var(--success-11);
+  --warning: var(--warning-9);
+  --warning-foreground: var(--warning-11);
+  --idle: var(--gray-8);
+
+  --border: var(--gray-a5);
+  --input: var(--gray-a6);
+  --ring: var(--gray-8);
+
+  --sidebar: var(--gray-2);
+  --sidebar-foreground: var(--gray-11);
+  --sidebar-primary: var(--gray-12);
+  --sidebar-primary-foreground: var(--gray-1);
+  --sidebar-accent: var(--gray-a4);
+  --sidebar-accent-foreground: var(--gray-12);
+  --sidebar-border: var(--gray-a5);
+  --sidebar-ring: var(--gray-8);
+
+  --chart-1: var(--gray-11);
+  --chart-2: var(--success-9);
+  --chart-3: var(--warning-9);
+  --chart-4: var(--danger-9);
+  --chart-5: var(--gray-9);
+}
+
+/* In the dark, raised surfaces get lighter instead of whiter. */
+.dark {
+  --background: var(--gray-1);
+  --card: var(--gray-2);
+  --popover: var(--gray-3);
+  --sidebar: var(--gray-1);
+}

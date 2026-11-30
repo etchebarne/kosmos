@@ -1,0 +1,20 @@
+{
+  "name": "@kosmos/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kosmos/contracts": "workspace:*",
+    "@kosmos/core": "workspace:*",
+    "@kosmos/rpc": "workspace:*",
+    "ws": "^8.18.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

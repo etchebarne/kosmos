@@ -1,0 +1,77 @@
+# Architecture
+
+Kosmos is an ADE: it runs coding agents, their terminals and worktrees, and gives you an editor around them. This document records the decisions behind the layout, not a feature list.
+
+## Processes
+
+```
+┌──────────────── Electron ────────────────┐
+│ main      spawns server, native features │
+│ preload   window.kosmos (connection only)│
+│ renderer  React UI ──────────┐           │
+└──────────────────────────────┼───────────┘
+                               │ WebSocket RPC (127.0.0.1, token)
+┌──────────────── server (Node) ───────────┐
+│ transport → handlers → core              │
+└──────────────────────────────────────────┘
+```
+
+- **The server owns all state** and outlives nothing: it exits when the desktop app's stdin pipe closes, so a crashed shell never leaves an orphan. Running it as its own process keeps the UI responsive, lets the same server serve a CLI or a remote client later, and keeps Electron out of core.
+- **The renderer talks to the server directly** over WebSocket, not through Electron IPC. Electron IPC is reserved for native shell features. The preload exposes one call: where the server is.
+- **Auth:** the desktop app generates a random token per launch and passes it in the environment; the server rejects any upgrade without it, compared in constant time. The server only binds to loopback.
+- **Handshake:** the server prints one JSON line (`ServerReadySchema`) on stdout once it listens on an OS-assigned port.
+
+## Packages
+
+Dependencies only point downward:
+
+```
+contracts ← rpc ← server
+contracts ← core ← server
+contracts ← rpc ← desktop
+```
+
+- **contracts** defines each method once with `defineMethod({ name, params, result })` (zod). Both sides validate against the same schema: the router validates params, the client validates results.
+- **rpc** knows nothing about Kosmos. A `Transport` is any text channel, so a Unix-socket transport for a CLI can be added without touching the router or client.
+- **core** is where every decision lives. The server's handlers are one-line translations into core calls.
+
+## Agents
+
+Kosmos installs, signs in and updates the agent CLIs itself. All of it lives in `packages/core/src/agents/`, one definition file per agent: Claude Code, Codex, Gemini CLI, OpenCode, Cursor CLI and Grok.
+
+- **Detect.** Resolve the CLI on the user's *login-shell* PATH: apps started from a desktop launcher get a bare session PATH without `~/.local/bin` or version managers. Each agent also names its installer's own directory (`~/.opencode/bin`, `~/.grok/bin`), so a fresh install is found before the shell profile knows about it. Then run `--version` and the agent's own auth check (`claude auth status`, `cursor-agent status`, `grok models`, …). Gemini has none, so Kosmos reads the auth method it saved, which is what Gemini itself checks before asking to sign in.
+- **Install with the vendor's native installer** (`curl … | sh`). It needs no Node and lands where the agent's own updater works. Gemini has no native installer, so it goes to npm under `~/.local`, which needs no sudo. Installers can prompt; Codex's is told `CODEX_NON_INTERACTIVE=1` so it never waits to launch itself.
+- **Quirks worth knowing.** Cursor is looked up as `cursor-agent`, not `agent`, because Grok's installer links an `agent` too. OpenCode 2's commands start a background server unless given `--standalone`. OpenCode 1 and 2 are separate npm packages and `opencode upgrade` stays within the installed major line.
+- **Update through whoever owns the binary.** Its real path tells us: native installer, pnpm, bun, npm or Homebrew get an exact command (`claude update`, `npm install --global --prefix … --allow-scripts=…`). npm proof outranks a Homebrew keg holding it. Nix, mise and unknown installs stay manual; Kosmos won't fight the user's package manager.
+- **Latest versions come from whoever will install them**, cached for an hour: the vendor's channel for native installs (Claude follows `autoUpdatesChannel`, managed settings included; Codex reads its own channel, which can lag npm), `npm outdated` / `pnpm outdated` for those globals because they honour the user's release-age rules where the registry tag doesn't, and `brew info` for Homebrew. pnpm gets the exact version it reported, since `@latest` under `minimumReleaseAge` exits 0 without moving.
+- **Installs and updates run one at a time and are never cancelled.** They share npm prefixes and shell profiles, and a killed updater leaves a half-replaced agent. Sign-ins can be cancelled.
+- **Jobs run in a real PTY** (`node-pty`) and stream to an xterm.js view, so progress bars, prompts and pasted sign-in codes work. Output chunks carry stream offsets so a client joining mid-job never duplicates or reorders output.
+- **Readiness** (`checking → install → attention → signIn → ready`) is derived in core, so every client shows the same next step.
+
+## Design system
+
+The renderer's look lives in `apps/desktop/src/renderer/styles/`, in three layers that only ever point downward:
+
+- **Palette** (`palette.css`): Radix Colors scales with their light and dark variants, aliased to roles (`gray`, `success`, `warning`, `danger`). Swapping slate for another scale is one line. There is no brand hue: the primary color is the theme's strongest neutral (gray 12).
+- **Theme** (`theme.css`): shadcn's semantic tokens (`--background`, `--primary`, `--muted-foreground`, `--border`, …) mapped to palette aliases, plus `--success`, `--warning` and `--idle`. Only these become Tailwind utilities, so components can't reach for a raw scale step.
+- **Depth** (`depth.css`): light comes from above. A raised surface is a dark outer edge, a faint inner rim, a top highlight and a drop shadow; a recessed one is shaded on top instead. Exposed as utilities: `depth-control` (neutral buttons, sinks when pressed), `depth-tinted` (colored buttons, hue from `--tint`), `depth-surface` (cards), `depth-overlay` (menus, dialogs) and `depth-well` (inputs, tracks).
+
+Components are shadcn's (Base UI primitives) in `components/ui/`, restyled with those utilities, after Cult UI's textured buttons and cards. Agent logos are each vendor's own mark (from LobeHub's MIT icon set) in `assets/agent-logos/`, with tiles stripped so they all sit on the surface alike. `.dark` on `<html>` follows the OS; every layer is also declared on `.light` and `.dark`, so a panel can force its own theme.
+
+## Toolchain
+
+- **One runtime: Node.** Electron is Node, the server runs on Node, and native modules we'll need (`node-pty`) target Node's ABI, so nothing else touches the code.
+- **pnpm workspaces**. `minimumReleaseAge` in `pnpm-workspace.yaml` skips releases younger than three days.
+- **No build step on Node.** Node's type stripping runs `.ts` directly, which is why the base tsconfig sets `erasableSyntaxOnly` and imports carry `.ts` extensions. Packages export their source; only the desktop app bundles.
+- **electron-vite** builds main, preload and renderer, and serves the renderer with hot reload in dev. The server is a second main-process entry, so it ships inside the app as `out/main/server.js` and runs on Electron's Node with `ELECTRON_RUN_AS_NODE`.
+- **TypeScript 7** in strict mode, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. **Vitest** for tests, **oxlint** for linting.
+
+## Next
+
+What we expect to build as the ADE takes shape:
+
+- **Orchestration as commands → events**: a pure decider in core, a single transactional sink on SQLite (`node:sqlite`), and side effects run after commit.
+- **Sessions on top of the installed agents**: one interface (`openSession`, `startTurn`, `interruptTurn`, …) with capabilities declared by each adapter, so orchestration never branches on provider names.
+- **Terminals in a daemon**: PTYs in a separate long-lived process so they survive restarts.
+- **Worktrees as first-class workspaces**, without assuming every workspace is a git repository.
+- **Server → client events** in the RPC layer for streaming agent output.

@@ -1,0 +1,14 @@
+- Use the toolchain instead of doing things by hand: `pnpm add`/`pnpm install` for dependencies, `pnpm <script>` for tasks. Never hand-edit `pnpm-lock.yaml`.
+- The stack is Node end to end (pnpm, Vitest, electron-vite). Don't introduce a second runtime or package manager.
+- Keep separation of concerns between packages as clean as possible, don't leak unwanted logic into other packages, this helps keep the app's logic untangled, modular and maintainable.
+- When writing functions, keep them minimal, they must do one thing and do it flawlessly, avoid writing big functions, instead, divide the problem in smaller pieces, and then consume those small functions in the final solution.
+- Avoid code duplication, check if there's an existing piece of logic you can reuse instead of rewriting it again.
+- Leave the code better than you found it, if you see something looks off while you're working on this, address it immediately.
+- All Kosmos state lives in `apps/server/`, which consumes `packages/core/` where all of the app's logic lives. `apps/desktop/` only renders and talks to the server over RPC.
+- NEVER write core logic in `apps/desktop/` or `apps/server/`, keep it strictly in `packages/core/`. The server is a thin transport: handlers translate a wire call into a core call and nothing more.
+- Every message that crosses a process boundary is defined once, as a zod schema, in `packages/contracts/`. Change the contract first, then both sides.
+- Keep client-server UI communication responsive: lightweight interactions must update optimistically or asynchronously where appropriate, never block on full synchronous persistence or slow round trips, and avoid temporary label/disabled-state changes that cause visible layout churn.
+- Name files after the domain concept they hold. No `utils`, `helpers` or `common` files.
+- Comments are rare and say why, not what.
+- Write tests where bugs hide: protocol parsing, security boundaries, persistence and migrations, state machines and concurrency. Don't test UI glue or copy.
+- Run `pnpm check` (typecheck, lint, tests) before committing.
