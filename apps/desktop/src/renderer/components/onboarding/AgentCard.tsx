@@ -1,7 +1,8 @@
 import type { AgentStatus } from "@kosmos/contracts";
 import { Check } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/class-names";
+import { rise } from "../../lib/entrance.ts";
 import { useAgents } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
 import { Button } from "../ui/button.tsx";
@@ -25,7 +26,7 @@ export function AgentCard({ agent, onOpenJob, enterDelay }: AgentCardProps & Age
   return (
     <li
       className="depth-surface rise-in flex min-w-0 flex-col items-center rounded-2xl px-3 pt-7 pb-3 text-center"
-      style={{ "--rise-delay": `${enterDelay}ms` } as CSSProperties}
+      style={rise({ delay: enterDelay })}
     >
       <AgentLogo agentId={agent.id} size={44} />
       <div className="mt-4 text-sm font-medium">{agent.name}</div>

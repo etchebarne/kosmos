@@ -1,17 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/outfit";
 @import "@fontsource-variable/geist-mono";
 @import "./styles/palette.css";
 @import "./styles/theme.css";
 @import "./styles/depth.css";
 
-/* The nearest theme root wins, so a `.light` panel inside the dark app stays light. */
+/* The app is dark; a `.light` subtree still resolves the light tokens, the nearest root wins. */
 @custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
 
 /* Only semantic tokens become utilities, so components can't reach for a raw scale step. */
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-heading: var(--font-sans);
 
@@ -68,12 +68,8 @@
   }
 
   html {
-    color-scheme: light;
-    overscroll-behavior: none;
-  }
-
-  html.dark {
     color-scheme: dark;
+    overscroll-behavior: none;
   }
 
   body {
@@ -88,9 +84,9 @@
 }
 
 /*
- * A one-off entrance: rises `--rise` into place after `--rise-delay`. With reduced motion it only
- * fades, so the order still reads without anything moving. Held (hidden) inside a
- * `data-entrance="pending"` container, so it can wait for the page to be ready to paint.
+ * A one-off entrance: rises `--rise` into place after `--rise-delay`. The distance is usually set
+ * inline, so reduced motion zeroes a multiplier instead of it: it then only fades, and the order
+ * still reads without anything moving. Held (hidden) inside a `data-entrance="pending"` container, so it can wait for the page to be ready to paint.
  */
 @utility rise-in {
   animation: rise-in 500ms var(--ease-out-strong) var(--rise-delay, 0ms) both;
@@ -100,14 +96,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    --rise: 0px;
+    --motion: 0;
   }
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(var(--rise, 8px));
+    transform: translateY(calc(var(--rise, 8px) * var(--motion, 1)));
   }
 }
 

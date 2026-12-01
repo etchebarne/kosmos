@@ -6,7 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
 import { serverClient, type ServerClient } from "../../lib/server.ts";
 import { useAgents } from "../../stores/agents-store.ts";
-import { followAppTheme, terminalTheme } from "./terminal-theme.ts";
+import { terminalTheme } from "./terminal-theme.ts";
 
 const TERMINAL_FONT = '"Geist Mono Variable", monospace';
 
@@ -43,7 +43,6 @@ function mountTerminal(element: HTMLElement, agentId: AgentId, job: AgentJob): (
   terminal.loadAddon(fit);
   const cleanups: Array<() => void> = [
     () => terminal.dispose(),
-    followAppTheme(terminal),
     followOutput(terminal, agentId, latestJob(agentId, job.id) ?? job),
   ];
   let disposed = false;

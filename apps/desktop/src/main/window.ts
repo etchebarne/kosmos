@@ -4,20 +4,19 @@ import { app, BrowserWindow, nativeTheme, type TitleBarOverlayOptions } from "el
 /** Matches the renderer's title bar: `h-10`. */
 const TITLE_BAR_HEIGHT = 40;
 
-// The renderer's `--background` and `--muted-foreground` (Radix slate 1/11 dark, slate 2/11 light),
-// so the window behind the page and the native window buttons match what the page paints.
-const CHROME = {
-  dark: { background: "#111113", symbols: "#b0b4ba" },
-  light: { background: "#f9f9fb", symbols: "#60646c" },
-} as const;
+// The renderer's `--background` and `--muted-foreground` (gray 1 and 11 in palette.css), so the
+// window behind the page and the native window buttons match what the page paints.
+const CHROME = { background: "#050506", symbols: "#a8abb2" } as const;
 
 /** `outDir` is electron-vite's output root, holding `preload/` and `renderer/`. */
 export function createMainWindow(outDir: string): BrowserWindow {
+  // The app is dark only; native menus, dialogs and scrollbars should be too.
+  nativeTheme.themeSource = "dark";
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
     show: false,
-    backgroundColor: chrome().background,
+    backgroundColor: CHROME.background,
     // The page draws the title bar; the OS keeps its window buttons, so snapping, double-click to
     // maximize and the platform's own button layout all still work.
     titleBarStyle: "hidden",
@@ -31,31 +30,15 @@ export function createMainWindow(outDir: string): BrowserWindow {
     },
   });
   window.once("ready-to-show", () => window.show());
-  followSystemTheme(window);
   if (!app.isPackaged) enableDevShortcuts(window);
   void loadRenderer(window, outDir);
   return window;
 }
 
-function chrome(): (typeof CHROME)[keyof typeof CHROME] {
-  return nativeTheme.shouldUseDarkColors ? CHROME.dark : CHROME.light;
-}
-
 /** macOS draws its traffic lights itself; elsewhere the buttons are painted in our colors. */
 function titleBarOverlay(): TitleBarOverlayOptions | boolean {
   if (process.platform === "darwin") return true;
-  const { background, symbols } = chrome();
-  return { color: background, symbolColor: symbols, height: TITLE_BAR_HEIGHT };
-}
-
-function followSystemTheme(window: BrowserWindow): void {
-  const update = () => {
-    window.setBackgroundColor(chrome().background);
-    const overlay = titleBarOverlay();
-    if (typeof overlay === "object") window.setTitleBarOverlay(overlay);
-  };
-  nativeTheme.on("updated", update);
-  window.once("closed", () => nativeTheme.off("updated", update));
+  return { color: CHROME.background, symbolColor: CHROME.symbols, height: TITLE_BAR_HEIGHT };
 }
 
 /** Without a menu bar there are no accelerators, so dev builds get reload and DevTools back. */

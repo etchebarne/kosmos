@@ -126,3 +126,23 @@
   --danger-a11: var(--red-a11);
   --danger-a12: var(--red-a12);
 }
+
+/*
+ * Radix's darkest slate (#111113) still reads as gray, so the dark solid steps are redrawn to run
+ * from near black. The hue stays slate's faint blue; the alpha steps keep Radix's, which are white
+ * at low opacity and so hold their contrast on any of these.
+ */
+.dark {
+  --gray-1: #050506;
+  --gray-2: #0a0a0c;
+  --gray-3: #111114;
+  --gray-4: #17181b;
+  --gray-5: #1d1e22;
+  --gray-6: #25262b;
+  --gray-7: #313338;
+  --gray-8: #46494f;
+  --gray-9: #5e626a;
+  --gray-10: #6c7078;
+  --gray-11: #a8abb2;
+  --gray-12: #ededef;
+}

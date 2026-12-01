@@ -1,5 +1,6 @@
 import type { AgentId } from "@kosmos/contracts";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { rise } from "../../lib/entrance.ts";
 import { useFirstPaint } from "../../lib/first-paint.ts";
 import { useAgents } from "../../stores/agents-store.ts";
 import { useOnboarding } from "../../stores/onboarding-store.ts";
@@ -17,10 +18,6 @@ const BUTTONS_DELAY = 320;
 
 function cardDelay(index: number): number {
   return CARD_DELAYS[index] ?? CARD_DELAYS[CARD_DELAYS.length - 1] ?? 0;
-}
-
-function rise(distance: number, delay: number): CSSProperties {
-  return { "--rise": `${distance}px`, "--rise-delay": `${delay}ms` } as CSSProperties;
 }
 
 export function OnboardingScreen() {
@@ -53,9 +50,9 @@ export function OnboardingScreen() {
           className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center px-8 py-12"
           data-entrance={painted ? "running" : "pending"}
         >
-          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise(12, 0)}>{firstRun ? "Set up your agents" : "Agents"}</h1>
+          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise({ from: 12 })}>{firstRun ? "Set up your agents" : "Agents"}</h1>
           {firstRun && (
-            <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise(12, 0)}>
+            <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise({ from: 12 })}>
               Kosmos installs, signs in and updates your coding agents. Get one ready to start.
             </p>
           )}
@@ -72,7 +69,7 @@ export function OnboardingScreen() {
               />
             ))}
           </ul>
-          <div className="rise-in mt-8 flex gap-2" style={rise(0, BUTTONS_DELAY)}>
+          <div className="rise-in mt-8 flex gap-2" style={rise({ from: 0, delay: BUTTONS_DELAY })}>
             {firstRun && (
               <Button variant="ghost" onClick={finish}>
                 Skip for now
