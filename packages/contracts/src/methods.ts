@@ -13,6 +13,7 @@ import {
 } from "./agents.ts";
 import { onboardingComplete, onboardingState } from "./onboarding.ts";
 import { serverInfo } from "./server.ts";
+import { settingsChanged, settingsGet, settingsUpdate } from "./settings.ts";
 
 export const methods = {
   [serverInfo.name]: serverInfo,
@@ -26,6 +27,8 @@ export const methods = {
   [agentsResizeJob.name]: agentsResizeJob,
   [onboardingState.name]: onboardingState,
   [onboardingComplete.name]: onboardingComplete,
+  [settingsGet.name]: settingsGet,
+  [settingsUpdate.name]: settingsUpdate,
 } as const;
 
 export type Methods = typeof methods;
@@ -33,6 +36,7 @@ export type Methods = typeof methods;
 export const events = {
   [agentUpdated.name]: agentUpdated,
   [agentJobOutput.name]: agentJobOutput,
+  [settingsChanged.name]: settingsChanged,
 } as const;
 
 export type Events = typeof events;

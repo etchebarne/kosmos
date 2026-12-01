@@ -1,17 +1,19 @@
 import type { OnboardingState } from "@kosmos/contracts";
-import type { SettingsStore } from "./settings/settings-store.ts";
+import type { AppState } from "./storage/app-state.ts";
+
+const COMPLETED_AT = "onboarding.completedAt";
 
 export interface Onboarding {
   state(): OnboardingState;
-  complete(): Promise<OnboardingState>;
+  complete(): OnboardingState;
 }
 
-export function createOnboarding(settings: SettingsStore, now: () => Date): Onboarding {
-  const state = (): OnboardingState => ({ completed: settings.read().onboardingCompletedAt !== null });
+export function createOnboarding(appState: AppState, now: () => Date): Onboarding {
+  const state = (): OnboardingState => ({ completed: appState.get(COMPLETED_AT) !== null });
   return {
     state,
-    async complete() {
-      if (!state().completed) await settings.update({ onboardingCompletedAt: now().toISOString() });
+    complete() {
+      if (!state().completed) appState.set(COMPLETED_AT, now().toISOString());
       return state();
     },
   };

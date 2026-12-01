@@ -1,26 +1,25 @@
 import { join } from "node:path";
-import { app, BrowserWindow, nativeTheme, type TitleBarOverlayOptions } from "electron";
+import { app, BrowserWindow, ipcMain, type IpcMainEvent, nativeTheme, type TitleBarOverlayOptions } from "electron";
+import { IpcChannel, type WindowAppearance } from "../shared/bridge.ts";
 
 /** Matches the renderer's title bar: `h-10`. */
 const TITLE_BAR_HEIGHT = 40;
 
-// The renderer's `--background` and `--muted-foreground` (gray 1 and 11 in palette.css), so the
-// window behind the page and the native window buttons match what the page paints.
-const CHROME = { background: "#050506", symbols: "#a8abb2" } as const;
+// The default theme's `--background` and `--muted-foreground`, for the moment before the page says
+// which theme it is in.
+const DEFAULT_APPEARANCE: WindowAppearance = { scheme: "dark", background: "#050506", symbols: "#a8abb2" };
 
 /** `outDir` is electron-vite's output root, holding `preload/` and `renderer/`. */
 export function createMainWindow(outDir: string): BrowserWindow {
-  // The app is dark only; native menus, dialogs and scrollbars should be too.
-  nativeTheme.themeSource = "dark";
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
     show: false,
-    backgroundColor: CHROME.background,
+    backgroundColor: DEFAULT_APPEARANCE.background,
     // The page draws the title bar; the OS keeps its window buttons, so snapping, double-click to
     // maximize and the platform's own button layout all still work.
     titleBarStyle: "hidden",
-    titleBarOverlay: titleBarOverlay(),
+    titleBarOverlay: titleBarOverlay(DEFAULT_APPEARANCE),
     trafficLightPosition: { x: 14, y: (TITLE_BAR_HEIGHT - 16) / 2 },
     webPreferences: {
       preload: join(outDir, "preload", "preload.cjs"),
@@ -30,15 +29,44 @@ export function createMainWindow(outDir: string): BrowserWindow {
     },
   });
   window.once("ready-to-show", () => window.show());
+  followPageAppearance(window);
   if (!app.isPackaged) enableDevShortcuts(window);
   void loadRenderer(window, outDir);
   return window;
 }
 
 /** macOS draws its traffic lights itself; elsewhere the buttons are painted in our colors. */
-function titleBarOverlay(): TitleBarOverlayOptions | boolean {
+function titleBarOverlay({ background, symbols }: WindowAppearance): TitleBarOverlayOptions | boolean {
   if (process.platform === "darwin") return true;
-  return { color: CHROME.background, symbolColor: CHROME.symbols, height: TITLE_BAR_HEIGHT };
+  return { color: background, symbolColor: symbols, height: TITLE_BAR_HEIGHT };
+}
+
+/**
+ * The page owns the theme; the window repaints its own parts. The scheme goes to `nativeTheme`, so
+ * native menus follow it and, under "system", the page's `prefers-color-scheme` tracks the OS.
+ */
+function followPageAppearance(window: BrowserWindow): void {
+  const listener = (event: IpcMainEvent, appearance: unknown) => {
+    if (event.sender !== window.webContents || !isWindowAppearance(appearance)) return;
+    nativeTheme.themeSource = appearance.scheme;
+    window.setBackgroundColor(appearance.background);
+    const overlay = titleBarOverlay(appearance);
+    if (typeof overlay === "object") window.setTitleBarOverlay(overlay);
+  };
+  ipcMain.on(IpcChannel.windowAppearance, listener);
+  window.once("closed", () => ipcMain.off(IpcChannel.windowAppearance, listener));
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+function isWindowAppearance(value: unknown): value is WindowAppearance {
+  if (typeof value !== "object" || value === null) return false;
+  const { scheme, background, symbols } = value as Record<string, unknown>;
+  return (
+    (scheme === "system" || scheme === "light" || scheme === "dark") &&
+    HEX_COLOR.test(String(background)) &&
+    HEX_COLOR.test(String(symbols))
+  );
 }
 
 /** Without a menu bar there are no accelerators, so dev builds get reload and DevTools back. */

@@ -1,0 +1,38 @@
+import type { DatabaseSync } from "node:sqlite";
+import { transaction } from "./transaction.ts";
+
+/**
+ * The schema's history, oldest first. A migration's position is its version, so entries are only
+ * ever appended: editing or reordering one would leave existing databases on a different schema.
+ */
+export const migrations: readonly string[] = [
+  `CREATE TABLE app_state (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  ) STRICT`,
+  // One row per setting, keyed `section.name`, holding its JSON value.
+  `CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  ) STRICT`,
+];
+
+/** Brings the database up to the latest version. Each migration commits on its own, or not at all. */
+export function migrate(db: DatabaseSync, steps: readonly string[] = migrations): void {
+  const current = schemaVersion(db);
+  if (current > steps.length) {
+    throw new Error(`The database is from a newer Kosmos (schema ${current}, this one knows ${steps.length}).`);
+  }
+  for (const [index, sql] of steps.entries()) {
+    if (index < current) continue;
+    transaction(db, () => {
+      db.exec(sql);
+      db.exec(`PRAGMA user_version = ${index + 1}`);
+    });
+  }
+}
+
+export function schemaVersion(db: DatabaseSync): number {
+  const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
+  return row.user_version;
+}

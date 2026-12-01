@@ -6,12 +6,12 @@
 :root,
 .light,
 .dark {
-  --edge: var(--gray-a7);
+  --edge: var(--neutral-a7);
   --rim: var(--white-a10);
   --highlight: white;
-  --shade-top: var(--gray-1);
-  --shade-bottom: var(--gray-3);
-  --recess: var(--gray-a2);
+  --shade-top: var(--neutral-1);
+  --shade-bottom: var(--neutral-3);
+  --recess: var(--neutral-a2);
 
   --drop-sm: 0 1px 2px var(--black-a3);
   --drop-md: 0 1px 2px var(--black-a3), 0 4px 12px var(--black-a2);
@@ -23,8 +23,8 @@
   --edge: var(--black-a11);
   --rim: var(--white-a3);
   --highlight: var(--white-a5);
-  --shade-top: var(--gray-4);
-  --shade-bottom: var(--gray-3);
+  --shade-top: var(--neutral-4);
+  --shade-bottom: var(--neutral-3);
   --recess: var(--black-a5);
 
   --drop-sm: 0 1px 2px var(--black-a6);

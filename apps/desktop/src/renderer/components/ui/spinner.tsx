@@ -1,9 +1,6 @@
-export function Spinner({ label }: { readonly label: string }) {
-  return (
-    <span
-      role="status"
-      aria-label={label}
-      className="inline-block size-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/60 border-t-transparent [animation-duration:600ms]"
-    />
-  );
+import { LoaderCircle } from "lucide-react";
+import { cn } from "@/lib/class-names";
+
+export function Spinner({ label, className }: { readonly label: string; readonly className?: string }) {
+  return <LoaderCircle role="status" aria-label={label} className={cn("size-4 shrink-0 animate-spin text-muted-foreground", className)} />;
 }

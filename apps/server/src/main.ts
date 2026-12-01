@@ -10,7 +10,7 @@ async function main(): Promise<void> {
   const config = readConfig(process.env);
   // Agents inherit this environment; the token must not travel with it.
   delete process.env["KOSMOS_SERVER_TOKEN"];
-  const kosmos = await createKosmos({
+  const kosmos = createKosmos({
     version: packageJson.version,
     startedAt: new Date(),
     dataDir: config.dataDir,
@@ -19,7 +19,11 @@ async function main(): Promise<void> {
   const server = await listen(config, createRouter(methods, createHandlers(kosmos)));
   kosmos.onEvent((event) => broadcast(server, encodeEvent(event.name, event.payload)));
   announceReady({ type: "ready", port: boundPort(server) });
-  const stop = () => server.close(() => process.exit(0));
+  const stop = () =>
+    server.close(() => {
+      kosmos.close();
+      process.exit(0);
+    });
   stopOn(["SIGINT", "SIGTERM"], stop);
   if (config.exitWithStdin) process.stdin.once("end", stop).resume();
 }

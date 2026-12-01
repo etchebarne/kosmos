@@ -6,7 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
 import { serverClient, type ServerClient } from "../../lib/server.ts";
 import { useAgents } from "../../stores/agents-store.ts";
-import { terminalTheme } from "./terminal-theme.ts";
+import { followAppTheme, terminalTheme } from "./terminal-theme.ts";
 
 const TERMINAL_FONT = '"Geist Mono Variable", monospace';
 
@@ -38,12 +38,16 @@ export function JobTerminal({ agentId, job }: JobTerminalProps) {
 
 function mountTerminal(element: HTMLElement, agentId: AgentId, job: AgentJob): () => void {
   // The store's copy, not the prop: output may have streamed in since this render.
-  const terminal = createTerminal(latestJob(agentId, job.id) ?? job);
+  const seeded = latestJob(agentId, job.id) ?? job;
+  const terminal = createTerminal(seeded);
+  const replay = createReplayGate(terminal);
+  replay.write(seeded.output);
   const fit = new FitAddon();
   terminal.loadAddon(fit);
   const cleanups: Array<() => void> = [
     () => terminal.dispose(),
-    followOutput(terminal, agentId, latestJob(agentId, job.id) ?? job),
+    followAppTheme(terminal),
+    followOutput(terminal, replay, agentId, seeded),
   ];
   let disposed = false;
 
@@ -59,7 +63,7 @@ function mountTerminal(element: HTMLElement, agentId: AgentId, job: AgentJob): (
     cleanups.push(() => observer.disconnect());
   });
   void serverClient().then((client) => {
-    if (!disposed) cleanups.push(connectJob(terminal, client, agentId));
+    if (!disposed) cleanups.push(connectJob(terminal, replay, client, agentId));
   });
 
   return () => {
@@ -69,9 +73,8 @@ function mountTerminal(element: HTMLElement, agentId: AgentId, job: AgentJob): (
   };
 }
 
-/** Written before opening: xterm queues it, so streamed chunks always land after the snapshot. */
 function createTerminal(job: AgentJob): Terminal {
-  const terminal = new Terminal({
+  return new Terminal({
     fontFamily: TERMINAL_FONT,
     fontSize: 12,
     // Block characters must touch across rows, or QR codes and progress bars come out striped.
@@ -80,8 +83,33 @@ function createTerminal(job: AgentJob): Terminal {
     theme: terminalTheme(),
     scrollback: 5_000,
   });
-  terminal.write(job.output);
-  return terminal;
+}
+
+interface ReplayGate {
+  /** Re-draws output the job already printed. Queued in order, so streamed chunks land after it. */
+  write(output: string): void;
+  /** False while a replay is still being parsed. */
+  readonly live: boolean;
+}
+
+/**
+ * Old output holds the queries the job asked when it first ran (device attributes, cursor
+ * position). Parsing it again makes xterm answer them again, and those answers would reach the
+ * job as typed input, landing in whatever prompt is focused.
+ */
+function createReplayGate(terminal: Terminal): ReplayGate {
+  let pending = 0;
+  return {
+    write: (output) => {
+      pending += 1;
+      terminal.write(output, () => {
+        pending -= 1;
+      });
+    },
+    get live() {
+      return pending === 0;
+    },
+  };
 }
 
 /**
@@ -113,7 +141,7 @@ function latestJob(agentId: AgentId, jobId: string): AgentJob | null {
  * Writes whatever the store's copy of the job gained since the last write. The store has been
  * subscribed since the app connected, so nothing streams past a terminal that mounts late.
  */
-function followOutput(terminal: Terminal, agentId: AgentId, seeded: AgentJob): () => void {
+function followOutput(terminal: Terminal, replay: ReplayGate, agentId: AgentId, seeded: AgentJob): () => void {
   let written = seeded.outputStart + seeded.output.length;
   return useAgents.subscribe(() => {
     const job = latestJob(agentId, seeded.id);
@@ -123,7 +151,7 @@ function followOutput(terminal: Terminal, agentId: AgentId, seeded: AgentJob): (
     if (job.outputStart > written) {
       // The server dropped output we never drew; its snapshot is the best picture left.
       terminal.reset();
-      terminal.write(job.output);
+      replay.write(job.output);
     } else {
       terminal.write(job.output.slice(written - job.outputStart));
     }
@@ -131,9 +159,11 @@ function followOutput(terminal: Terminal, agentId: AgentId, seeded: AgentJob): (
   });
 }
 
-/** Sends the user's keystrokes and the terminal's size to the job. */
-function connectJob(terminal: Terminal, client: ServerClient, agentId: AgentId): () => void {
-  const input = terminal.onData((data) => void client.call("agents.writeJobInput", { agentId, data }));
+/** Sends the user's keystrokes, and xterm's replies to live queries, and the terminal's size to the job. */
+function connectJob(terminal: Terminal, replay: ReplayGate, client: ServerClient, agentId: AgentId): () => void {
+  const input = terminal.onData((data) => {
+    if (replay.live) void client.call("agents.writeJobInput", { agentId, data });
+  });
   const resize = terminal.onResize(({ cols, rows }) => void client.call("agents.resizeJob", { agentId, cols, rows }));
   return () => {
     input.dispose();

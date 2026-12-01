@@ -1,13 +1,13 @@
-import type { AgentId } from "@kosmos/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { rise } from "../../lib/entrance.ts";
 import { useFirstPaint } from "../../lib/first-paint.ts";
 import { useAgents } from "../../stores/agents-store.ts";
 import { useOnboarding } from "../../stores/onboarding-store.ts";
+import { AgentShelf } from "../agents/AgentShelf.tsx";
+import { JobDialog } from "../agents/JobDialog.tsx";
+import { useJobViewer } from "../agents/job-viewer.ts";
 import { Button } from "../ui/button.tsx";
 import { TitleBar } from "../window/TitleBar.tsx";
-import { AgentCard } from "./AgentCard.tsx";
-import { JobDialog } from "./JobDialog.tsx";
 
 /*
  * The entrance, in reading order: title and subtitle as one beat, then the cards in a wave whose gaps
@@ -20,18 +20,14 @@ function cardDelay(index: number): number {
   return CARD_DELAYS[index] ?? CARD_DELAYS[CARD_DELAYS.length - 1] ?? 0;
 }
 
+/** The first run's agent setup. Afterwards agents are managed from settings. */
 export function OnboardingScreen() {
-  const agents = useAgents((state) => state.agents);
-  const firstRun = useOnboarding((state) => !state.completed);
   const finish = useOnboarding((state) => state.finish);
-  const [viewing, setViewing] = useState<AgentId | null>(null);
-  const [jobOpen, setJobOpen] = useState(false);
-  // First run needs one working agent; afterwards this screen is just a place to manage them.
-  const canFinish = !firstRun || agents.some((agent) => agent.readiness === "ready");
+  // Getting started needs one working agent.
+  const canFinish = useAgents((state) => state.agents.some((agent) => agent.readiness === "ready"));
   const continueButton = useRef<HTMLButtonElement>(null);
   const painted = useFirstPaint();
-
-  useEffect(() => useAgents.getState().refresh(), []);
+  const job = useJobViewer();
 
   const proceed = () => {
     if (canFinish) return finish();
@@ -50,47 +46,29 @@ export function OnboardingScreen() {
           className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center px-8 py-12"
           data-entrance={painted ? "running" : "pending"}
         >
-          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise({ from: 12 })}>{firstRun ? "Set up your agents" : "Agents"}</h1>
-          {firstRun && (
-            <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise({ from: 12 })}>
-              Kosmos installs, signs in and updates your coding agents. Get one ready to start.
-            </p>
-          )}
-          <ul className="mt-10 grid w-full grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
-            {agents.map((agent, index) => (
-              <AgentCard
-                key={agent.id}
-                agent={agent}
-                enterDelay={cardDelay(index)}
-                onOpenJob={() => {
-                  setViewing(agent.id);
-                  setJobOpen(true);
-                }}
-              />
-            ))}
-          </ul>
+          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise({ from: 12 })}>
+            Set up your agents
+          </h1>
+          <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise({ from: 12 })}>
+            Kosmos installs, signs in and updates your coding agents. Get one ready to start.
+          </p>
+          <AgentShelf className="mt-10" enterDelay={cardDelay} onOpenJob={job.show} />
           <div className="rise-in mt-8 flex gap-2" style={rise({ from: 0, delay: BUTTONS_DELAY })}>
-            {firstRun && (
-              <Button variant="ghost" onClick={finish}>
-                Skip for now
-              </Button>
-            )}
+            <Button variant="ghost" onClick={finish}>
+              Skip for now
+            </Button>
             <Button
               ref={continueButton}
               aria-disabled={!canFinish}
               {...(canFinish ? {} : { title: "Get at least one agent ready first" })}
               onClick={proceed}
             >
-              {firstRun ? "Continue" : "Done"}
+              Continue
             </Button>
           </div>
         </main>
       </div>
-      <JobDialog
-        agent={agents.find((agent) => agent.id === viewing) ?? null}
-        open={jobOpen}
-        onClose={() => setJobOpen(false)}
-      />
+      <JobDialog {...job} />
     </div>
   );
 }

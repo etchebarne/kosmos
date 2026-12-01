@@ -1,9 +1,10 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { AgentAuth } from "@kosmos/contracts";
 import { z } from "zod";
 import type { Environment } from "../host/child-environment.ts";
+import { hasKeychainEntry, type KeychainEntry, type KeychainLookup } from "../host/keychain.ts";
 import type { AgentDefinition } from "./definition.ts";
 
 const NPM_PACKAGE = "@google/gemini-cli";
@@ -38,22 +39,60 @@ export const gemini: AgentDefinition = {
   },
 };
 
+/** Where Gemini saves the credential each sign-in method needs, for the methods it saves one. */
+const STORED_CREDENTIALS: Readonly<Record<string, StoredCredential>> = {
+  "oauth-personal": { file: "oauth_creds.json", keychain: { service: "gemini-cli-oauth", account: "main-account" } },
+  "gemini-api-key": { file: null, keychain: { service: "gemini-cli-api-key", account: "default-api-key" } },
+};
+
+/** Gemini's own stand-in for the keychain: one encrypted file holding every entry, unreadable from outside. */
+const FALLBACK_KEYCHAIN_FILE = "gemini-credentials.json";
+
+interface StoredCredential {
+  readonly file: string | null;
+  readonly keychain: KeychainEntry;
+}
+
 /**
- * Gemini may keep its token in the system keychain, out of reach. What it checks before showing
- * its sign-in dialog is whether an auth method was chosen, so Kosmos checks the same.
+ * Gemini saves the chosen method before the sign-in finishes, so a method alone means nothing: an
+ * abandoned API-key prompt leaves `gemini-api-key` behind with no key. Signed in means the method
+ * was chosen and its credential was saved.
  */
-export async function checkGeminiAuth(env: Environment): Promise<AgentAuth> {
+export async function checkGeminiAuth(env: Environment, lookup: KeychainLookup = hasKeychainEntry): Promise<AgentAuth> {
   if (env["GEMINI_API_KEY"] || env["GOOGLE_API_KEY"]) return { status: "authenticated", account: "API key" };
-  const method = await readSelectedAuthType(env);
+  const home = join(env["GEMINI_CLI_HOME"] || homedir(), ".gemini");
+  const method = await readSelectedAuthType(home);
   if (method === null) return { status: "unauthenticated", account: null };
+  const credential = STORED_CREDENTIALS[method];
+  if (credential && !(await hasStoredCredential(home, credential, env, lookup))) {
+    return { status: "unauthenticated", account: null };
+  }
   return { status: "authenticated", account: AUTH_METHODS[method] ?? null };
 }
 
-async function readSelectedAuthType(env: Environment): Promise<string | null> {
-  const home = env["GEMINI_CLI_HOME"] || homedir();
+async function hasStoredCredential(
+  home: string,
+  credential: StoredCredential,
+  env: Environment,
+  lookup: KeychainLookup,
+): Promise<boolean> {
+  if (credential.file && (await exists(join(home, credential.file)))) return true;
+  // The fallback file can't be looked into, so having one is taken as having the credential.
+  if (await exists(join(home, FALLBACK_KEYCHAIN_FILE))) return true;
+  // A keychain that can't be asked can't disprove the method either.
+  return (await lookup(credential.keychain, env)) ?? true;
+}
+
+async function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
+}
+
+async function readSelectedAuthType(home: string): Promise<string | null> {
   try {
-    const text = await readFile(join(home, ".gemini", "settings.json"), "utf8");
-    return parseSelectedAuthType(text);
+    return parseSelectedAuthType(await readFile(join(home, "settings.json"), "utf8"));
   } catch {
     return null;
   }

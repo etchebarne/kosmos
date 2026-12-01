@@ -2,14 +2,19 @@ import type { ServerEvent, ServerInfo } from "@kosmos/contracts";
 import { createAgentService, type AgentService } from "./agents/agent-service.ts";
 import { createOnboarding, type Onboarding } from "./onboarding.ts";
 import { describeServer } from "./server-info.ts";
-import { openSettingsStore } from "./settings/settings-store.ts";
+import { createSettingsService, type SettingsService } from "./settings/settings-service.ts";
+import { createAppState } from "./storage/app-state.ts";
+import { openDatabase } from "./storage/database.ts";
 
 /** The application: every state transition and policy decision lives behind this object. */
 export interface Kosmos {
   serverInfo(): ServerInfo;
   readonly agents: AgentService;
   readonly onboarding: Onboarding;
+  readonly settings: SettingsService;
   onEvent(listener: (event: ServerEvent) => void): () => void;
+  /** Releases the database; call once, on the way out. */
+  close(): void;
 }
 
 export interface KosmosOptions {
@@ -20,20 +25,22 @@ export interface KosmosOptions {
   readonly env: NodeJS.ProcessEnv;
 }
 
-export async function createKosmos(options: KosmosOptions): Promise<Kosmos> {
+export function createKosmos(options: KosmosOptions): Kosmos {
   const listeners = new Set<(event: ServerEvent) => void>();
   const emit = (event: ServerEvent) => listeners.forEach((listener) => listener(event));
-  const settings = await openSettingsStore(options.dataDir);
+  const db = openDatabase(options.dataDir);
   const agents = createAgentService({ env: options.env, emit });
   agents.refresh();
   const info = describeServer(options);
   return {
     serverInfo: () => info,
     agents,
-    onboarding: createOnboarding(settings, () => new Date()),
+    onboarding: createOnboarding(createAppState(db), () => new Date()),
+    settings: createSettingsService(db, emit),
     onEvent(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    close: () => db.close(),
   };
 }

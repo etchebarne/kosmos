@@ -35,6 +35,21 @@ contracts ← rpc ← desktop
 - **rpc** knows nothing about Kosmos. A `Transport` is any text channel, so a Unix-socket transport for a CLI can be added without touching the router or client.
 - **core** is where every decision lives. The server's handlers are one-line translations into core calls.
 
+## Storage
+
+What Kosmos has to remember lives in one SQLite database, `<dataDir>/kosmos.db`, opened by core through Node's built-in `node:sqlite` (no native module to rebuild for Electron). `dataDir` is Electron's `userData`, so dev builds ("Kosmos Dev") never share a database with an installed Kosmos.
+
+- **Migrations** are an append-only list of SQL in `storage/migrations.ts`; a migration's position is its version, tracked in `PRAGMA user_version`. Each one commits with its version bump or not at all, and a database from a newer Kosmos is refused rather than guessed at.
+- **Only what Kosmos has to remember goes in it.** Agents are read from the machine on every check, never stored. `app_state` holds facts Kosmos records about itself, such as onboarding being done; `settings` holds what the user chose, one row per setting (`appearance.theme`) with a JSON value.
+- **Settings are typed by their contract** (`SettingsSchema` in contracts, with `DEFAULT_SETTINGS`). Loading starts from the defaults and keeps each stored value that still fits, so a removed setting or a renamed option falls back alone instead of breaking the rest. An update is a patch, written in one transaction and broadcast as `settings.changed`; the renderer applies it optimistically.
+
+## Settings
+
+Settings are a dialog (title bar gear, or Ctrl+,) with one section per area, listed in `SECTIONS` in `components/settings/SettingsDialog.tsx`:
+
+- **Appearance**: mode (system, light or dark), then colors for each of light and dark: a background and an accent, from which the whole palette is derived, plus optional surface, text and border overrides. Themes are presets that set both halves at once; changing any color makes it your own. Then interface font, corners and surfaces (textured or flat). Stored as settings.
+- **Agents**: the same cards as onboarding (`components/agents/AgentShelf.tsx`), so installs, sign-ins and updates are managed there once onboarding is done. Nothing here is stored.
+
 ## Agents
 
 Kosmos installs, signs in and updates the agent CLIs itself. All of it lives in `packages/core/src/agents/`, one definition file per agent: Claude Code, Codex, Gemini CLI, OpenCode and Grok Build. Grok Build absorbed the Cursor CLI when Cursor became Grok Build, so it is one agent here, not two.
@@ -50,15 +65,16 @@ Kosmos installs, signs in and updates the agent CLIs itself. All of it lives in 
 
 ## Design system
 
-The renderer's look lives in `apps/desktop/src/renderer/styles/`, in three layers that only ever point downward:
+The renderer's look lives in `apps/desktop/src/renderer/styles/`, in four layers that only ever point downward:
 
-- **Palette** (`palette.css`): Radix Colors scales with their light and dark variants, aliased to roles (`gray`, `success`, `warning`, `danger`). In the dark, gray's solid steps are redrawn to run from near black (#050506), since Radix's darkest slate still reads as gray. There is no brand hue: the primary color is the theme's strongest neutral (gray 12).
+- **Palette** (`palette.css`): Radix Colors scales with their light and dark variants, aliased to roles (`neutral`, `success`, `warning`, `danger`). Not `gray`: Radix has a scale by that name.
 - **Theme** (`theme.css`): shadcn's semantic tokens (`--background`, `--primary`, `--muted-foreground`, `--border`, …) mapped to palette aliases, plus `--success`, `--warning` and `--idle`. Only these become Tailwind utilities, so components can't reach for a raw scale step.
+- **Appearance**: the user's choices, which only repoint variables of the layers below. Colors are derived in `lib/palette.ts`: from one background and one accent it computes all twelve neutral steps in OKLCH (surface steps as offsets from the background, so they keep its hue; solids and text at fixed lightness, so they stay readable), the alpha steps, and `--hue-*` for the accent, which `--primary` and `--ring` read. They're set inline on the theme root with `.dark` or `.light`, so a preview is just an element given another palette. Font, corners and surfaces are `data-font`, `data-corners` and `data-surfaces` attributes, handled in `appearance.css`.
 - **Depth** (`depth.css`): light comes from above. A raised surface is a dark outer edge, a faint inner rim, a top highlight and a drop shadow; a recessed one is shaded on top instead. Exposed as utilities: `depth-control` (neutral buttons, sinks when pressed), `depth-tinted` (colored buttons, hue from `--tint`), `depth-surface` (cards), `depth-overlay` (menus, dialogs) and `depth-well` (inputs, tracks).
 
-Components are shadcn's (Base UI primitives) in `components/ui/`, restyled with those utilities, after Cult UI's textured buttons and cards. Agent logos are each vendor's own mark (from LobeHub's MIT icon set) in `assets/agent-logos/`, with tiles stripped so they all sit on the surface alike. The app is dark only: `.dark` is set on `<html>` and the main process pins `nativeTheme` to dark. Every layer is still declared on `.light` and `.dark`, so a panel can force its own theme. Text is set in Outfit, code and terminals in Geist Mono, both bundled through Fontsource so the app needs no network to render.
+Components are shadcn's (Base UI primitives) in `components/ui/`, restyled with those utilities, after Cult UI's textured buttons and cards. Agent logos are each vendor's own mark (from LobeHub's MIT icon set) in `assets/agent-logos/`, with tiles stripped so they all sit on the surface alike. The renderer applies the appearance before its first render, from a copy it keeps in `localStorage`, so a custom theme doesn't flash the default at launch; the server's copy then takes over. It tells the main process the scheme and the window's colors over IPC; the main process repaints the window background and buttons and sets `nativeTheme.themeSource` to the scheme, so under "system" the page's `prefers-color-scheme` follows the OS and the palette switches with it. Interface fonts (Outfit by default, Inter, Geist) and Geist Mono for code are bundled through Fontsource, so the app needs no network to render.
 
-The page draws the title bar (`components/window/TitleBar.tsx`); the OS keeps its window buttons through Electron's Window Controls Overlay, so snapping, double-click to maximize and the user's button layout still work. The main process paints those buttons and the window background in the theme's colors and follows the OS theme. Windows and Linux have no menu bar; macOS keeps its menu, which is where copy, paste and quit live.
+The page draws the title bar (`components/window/TitleBar.tsx`); the OS keeps its window buttons through Electron's Window Controls Overlay, so snapping, double-click to maximize and the user's button layout still work. The main process paints those buttons and the window background in the current theme's colors. Windows and Linux have no menu bar; macOS keeps its menu, which is where copy, paste and quit live.
 
 ## Toolchain
 

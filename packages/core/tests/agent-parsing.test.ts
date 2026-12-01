@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parseClaudeAuthStatus } from "../src/agents/claude.ts";
 import { parseCodexAuthStatus, parseCodexReleaseTag } from "../src/agents/codex.ts";
@@ -8,6 +11,7 @@ import { npmPackageFor, parseOpenCodeAuthStatus } from "../src/agents/opencode.t
 import { deriveReadiness } from "../src/agents/readiness.ts";
 import { compareVersions, parseVersion } from "../src/agents/version.ts";
 import { childEnvironment } from "../src/host/child-environment.ts";
+import { parseSecretServiceSearch } from "../src/host/keychain.ts";
 import { mergePaths, parsePathFromEnvOutput } from "../src/host/shell-path.ts";
 
 const output = (stdout: string, exitCode: number | null = 0) => ({ stdout, stderr: "", exitCode, timedOut: false });
@@ -68,6 +72,38 @@ describe("auth status", () => {
       status: "unauthenticated",
       account: null,
     });
+  });
+
+  test("Gemini needs the chosen method's credential saved, not just the method", async () => {
+    const home = await mkdtemp(join(tmpdir(), "gemini-"));
+    const env = { GEMINI_CLI_HOME: home };
+    await mkdir(join(home, ".gemini"));
+    const choose = (method: string) =>
+      writeFile(join(home, ".gemini", "settings.json"), JSON.stringify({ security: { auth: { selectedType: method } } }));
+    const signedOut = { status: "unauthenticated", account: null };
+
+    // An API-key prompt abandoned halfway leaves the method chosen and no key.
+    await choose("gemini-api-key");
+    await expect(checkGeminiAuth(env, keychainAnswering(false))).resolves.toEqual(signedOut);
+    await expect(checkGeminiAuth(env, keychainAnswering(true))).resolves.toEqual({ status: "authenticated", account: "API key" });
+    await expect(checkGeminiAuth(env, keychainAnswering(null))).resolves.toEqual({ status: "authenticated", account: "API key" });
+
+    await choose("oauth-personal");
+    await expect(checkGeminiAuth(env, keychainAnswering(false))).resolves.toEqual(signedOut);
+    await writeFile(join(home, ".gemini", "oauth_creds.json"), "{}");
+    await expect(checkGeminiAuth(env, keychainAnswering(false))).resolves.toEqual({ status: "authenticated", account: "Google account" });
+
+    // Methods with nothing to save stay trusted.
+    await choose("vertex-ai");
+    await expect(checkGeminiAuth(env, keychainAnswering(false))).resolves.toEqual({ status: "authenticated", account: "Vertex AI" });
+    await rm(home, { recursive: true });
+  });
+
+  test("Secret Service search: an item in either list counts", () => {
+    expect(parseSecretServiceSearch("(@ao [], @ao [])\n")).toBe(false);
+    expect(parseSecretServiceSearch("([objectpath '/org/freedesktop/secrets/collection/login/3'], @ao [])")).toBe(true);
+    expect(parseSecretServiceSearch("(@ao [], [objectpath '/org/freedesktop/secrets/collection/login/3'])")).toBe(true);
+    expect(parseSecretServiceSearch("")).toBeNull();
   });
 });
 
@@ -138,3 +174,8 @@ describe("login shell PATH", () => {
     expect(mergePaths(["/a:/b", undefined, "/b:/c"])).toBe("/a:/b:/c");
   });
 });
+
+/** A keychain that answers every lookup the same way. */
+function keychainAnswering(answer: boolean | null) {
+  return async () => answer;
+}

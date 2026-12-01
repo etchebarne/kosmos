@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/class-names";
 import { rise } from "../../lib/entrance.ts";
 import { useAgents } from "../../stores/agents-store.ts";
-import { AgentLogo } from "../agents/AgentLogo.tsx";
+import { AgentLogo } from "./AgentLogo.tsx";
 import { Button } from "../ui/button.tsx";
 import { Spinner } from "../ui/spinner.tsx";
 import { agentAction, agentDetail, agentTone, jobProgress, toneClass } from "./agent-presentation.ts";
@@ -16,8 +16,8 @@ interface AgentCardProps {
 }
 
 interface AgentCardEntrance {
-  /** When this card rises in, so the shelf arrives as one wave rather than all at once. */
-  readonly enterDelay: number;
+  /** When this card rises in, so the shelf arrives as one wave; without it the card is just there. */
+  readonly enterDelay?: number | undefined;
 }
 
 export function AgentCard({ agent, onOpenJob, enterDelay }: AgentCardProps & AgentCardEntrance) {
@@ -25,8 +25,11 @@ export function AgentCard({ agent, onOpenJob, enterDelay }: AgentCardProps & Age
   const detail = error ?? agentDetail(agent);
   return (
     <li
-      className="depth-surface rise-in flex min-w-0 flex-col items-center rounded-2xl px-3 pt-7 pb-3 text-center"
-      style={rise({ delay: enterDelay })}
+      className={cn(
+        "depth-surface flex min-w-0 flex-col items-center rounded-2xl px-3 pt-7 pb-3 text-center",
+        enterDelay !== undefined && "rise-in",
+      )}
+      style={enterDelay === undefined ? undefined : rise({ delay: enterDelay })}
     >
       <AgentLogo agentId={agent.id} size={44} />
       <div className="mt-4 text-sm font-medium">{agent.name}</div>

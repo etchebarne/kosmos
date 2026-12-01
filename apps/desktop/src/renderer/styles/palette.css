@@ -1,6 +1,7 @@
 /*
  * Primitive colors: Radix scales, each with a light and a dark variant (`.dark` switches them).
- * The app only ever names the aliases below, so swapping a scale is a one-line change here.
+ * The app only ever names the aliases below. Neutral is slate until the user's theme replaces
+ * every step with ones derived from its own colors (`lib/palette.ts`).
  * Aliases are declared on every theme root, so a `.light` or `.dark` subtree resolves its own.
  */
 @import "@radix-ui/colors/slate.css";
@@ -26,30 +27,30 @@
 .light,
 .dark {
   /* Neutral surfaces and text. */
-  --gray-1: var(--slate-1);
-  --gray-2: var(--slate-2);
-  --gray-3: var(--slate-3);
-  --gray-4: var(--slate-4);
-  --gray-5: var(--slate-5);
-  --gray-6: var(--slate-6);
-  --gray-7: var(--slate-7);
-  --gray-8: var(--slate-8);
-  --gray-9: var(--slate-9);
-  --gray-10: var(--slate-10);
-  --gray-11: var(--slate-11);
-  --gray-12: var(--slate-12);
-  --gray-a1: var(--slate-a1);
-  --gray-a2: var(--slate-a2);
-  --gray-a3: var(--slate-a3);
-  --gray-a4: var(--slate-a4);
-  --gray-a5: var(--slate-a5);
-  --gray-a6: var(--slate-a6);
-  --gray-a7: var(--slate-a7);
-  --gray-a8: var(--slate-a8);
-  --gray-a9: var(--slate-a9);
-  --gray-a10: var(--slate-a10);
-  --gray-a11: var(--slate-a11);
-  --gray-a12: var(--slate-a12);
+  --neutral-1: var(--slate-1);
+  --neutral-2: var(--slate-2);
+  --neutral-3: var(--slate-3);
+  --neutral-4: var(--slate-4);
+  --neutral-5: var(--slate-5);
+  --neutral-6: var(--slate-6);
+  --neutral-7: var(--slate-7);
+  --neutral-8: var(--slate-8);
+  --neutral-9: var(--slate-9);
+  --neutral-10: var(--slate-10);
+  --neutral-11: var(--slate-11);
+  --neutral-12: var(--slate-12);
+  --neutral-a1: var(--slate-a1);
+  --neutral-a2: var(--slate-a2);
+  --neutral-a3: var(--slate-a3);
+  --neutral-a4: var(--slate-a4);
+  --neutral-a5: var(--slate-a5);
+  --neutral-a6: var(--slate-a6);
+  --neutral-a7: var(--slate-a7);
+  --neutral-a8: var(--slate-a8);
+  --neutral-a9: var(--slate-a9);
+  --neutral-a10: var(--slate-a10);
+  --neutral-a11: var(--slate-a11);
+  --neutral-a12: var(--slate-a12);
 
 
   /* Status hues. */
@@ -125,24 +126,4 @@
   --danger-a10: var(--red-a10);
   --danger-a11: var(--red-a11);
   --danger-a12: var(--red-a12);
-}
-
-/*
- * Radix's darkest slate (#111113) still reads as gray, so the dark solid steps are redrawn to run
- * from near black. The hue stays slate's faint blue; the alpha steps keep Radix's, which are white
- * at low opacity and so hold their contrast on any of these.
- */
-.dark {
-  --gray-1: #050506;
-  --gray-2: #0a0a0c;
-  --gray-3: #111114;
-  --gray-4: #17181b;
-  --gray-5: #1d1e22;
-  --gray-6: #25262b;
-  --gray-7: #313338;
-  --gray-8: #46494f;
-  --gray-9: #5e626a;
-  --gray-10: #6c7078;
-  --gray-11: #a8abb2;
-  --gray-12: #ededef;
 }

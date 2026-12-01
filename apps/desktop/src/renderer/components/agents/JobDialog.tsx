@@ -2,22 +2,16 @@ import type { AgentJob, AgentStatus } from "@kosmos/contracts";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAgents } from "../../stores/agents-store.ts";
-import { AgentLogo } from "../agents/AgentLogo.tsx";
+import { AgentLogo } from "./AgentLogo.tsx";
 import { JobTerminal } from "../terminal/JobTerminal.tsx";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog.tsx";
 import { Spinner } from "../ui/spinner.tsx";
 import { agentAction, type JobKind, jobTitle } from "./agent-presentation.ts";
-
-interface JobDialogProps {
-  /** The agent whose job is on screen. Kept after closing, so the dialog has something to animate out. */
-  readonly agent: AgentStatus | null;
-  readonly open: boolean;
-  onClose(): void;
-}
+import type { JobViewer } from "./job-viewer.ts";
 
 /** One job at a time, in front of the shelf. Closing it never stops an install or update. */
-export function JobDialog({ agent, open, onClose }: JobDialogProps) {
+export function JobDialog({ agent, open, close: onClose }: Omit<JobViewer, "show">) {
   // Starting the terminal's GPU renderer stalls the page for a few hundred milliseconds, so it waits
   // until the dialog has finished opening instead of freezing it halfway in.
   const [settled, setSettled] = useState(false);
@@ -68,7 +62,10 @@ function JobDialogContent({ agent, open, settled, onClose }: JobDialogContentPro
         <JobStatus job={job} cancellable={kind === "signIn"} />
         <div className="flex gap-2">
           {running && kind === "signIn" && (
-            <Button variant="ghost" aria-disabled={job === null} onClick={() => useAgents.getState().cancelJob(agent.id)}>
+            <Button variant="ghost" aria-disabled={job === null} onClick={() => {
+                useAgents.getState().cancelJob(agent.id);
+                onClose();
+              }}>
               Cancel
             </Button>
           )}
