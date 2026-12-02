@@ -5,10 +5,13 @@ import { JobDialog } from "../agents/JobDialog.tsx";
 import { useJobViewer } from "../agents/job-viewer.ts";
 import { RunningJobItem } from "../agents/RunningJobItem.tsx";
 import { SettingsDialog, type SettingsSectionId } from "../settings/SettingsDialog.tsx";
-import { Button } from "../ui/button.tsx";
+import { StatusBar, StatusBarItem } from "../window/StatusBar.tsx";
+import { cn } from "@/lib/class-names";
+import { onShortcut } from "../../lib/keyboard-shortcut.ts";
+import { useSidebar } from "../../stores/sidebar-store.ts";
+import { Sidebar, TITLEBAR_CONTENT_LEFT } from "../sidebar/Sidebar.tsx";
+import { SidebarToggle } from "../sidebar/SidebarToggle.tsx";
 import { UsageStatusArea } from "../usage/UsageStatusArea.tsx";
-import { StatusBar } from "../window/StatusBar.tsx";
-import { TitleBar } from "../window/TitleBar.tsx";
 import { useAgents } from "../../stores/agents-store.ts";
 
 export function HomeScreen() {
@@ -17,7 +20,9 @@ export function HomeScreen() {
   const job = useJobViewer();
   // Whether the open job replaced the settings dialog, which then comes back when it closes.
   const [jobFromSettings, setJobFromSettings] = useState(false);
-  useEffect(() => onSettingsShortcut(() => setSettingsOpen(true)), []);
+  const sidebarOpen = useSidebar((state) => state.open);
+  useEffect(() => onShortcut(",", () => setSettingsOpen(true)), []);
+  useEffect(() => onShortcut("b", () => useSidebar.getState().toggle()), []);
 
   const openSettings = (at: SettingsSectionId) => {
     setSection(at);
@@ -39,18 +44,28 @@ export function HomeScreen() {
   };
 
   return (
-    <main className="flex h-screen flex-col">
-      <TitleBar>
-        <Button variant="ghost" size="icon-sm" aria-label="Settings" title="Settings (Ctrl+,)" onClick={() => setSettingsOpen(true)}>
-          <Settings />
-        </Button>
-      </TitleBar>
-      {/* The line belongs to the content: drawn inside the bar, the window buttons would cut it short. */}
-      <div className="flex flex-1 items-center justify-center border-t text-sm text-muted-foreground">No project open</div>
+    <div className="flex h-screen flex-col">
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <main className="flex min-w-0 flex-1 flex-col">
+          {/* With the sidebar hidden, its toggle floats over this strip, so the strip makes room for it. */}
+          <header className={cn("h-10 shrink-0 [-webkit-app-region:drag]", !sidebarOpen && TITLEBAR_CONTENT_LEFT)} />
+          {/* The line belongs to the content: drawn inside the bar, the window buttons would cut it short. */}
+          <div className="flex flex-1 items-center justify-center border-t text-sm text-muted-foreground">No project open</div>
+        </main>
+      </div>
       <StatusBar
-        start={<UsageStatusArea onSignIn={signIn} onManageAgents={() => openSettings("agents")} />}
+        start={
+          <>
+            <StatusBarItem aria-label="Settings" title="Settings (Ctrl+,)" onClick={() => setSettingsOpen(true)}>
+              <Settings />
+            </StatusBarItem>
+            <UsageStatusArea onSignIn={signIn} onManageAgents={() => openSettings("agents")} />
+          </>
+        }
         end={<RunningJobItem onOpen={(agentId) => openJob(agentId, false)} />}
       />
+      <SidebarToggle />
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
@@ -59,18 +74,6 @@ export function HomeScreen() {
         onOpenJob={(agentId) => openJob(agentId, true)}
       />
       <JobDialog agent={job.agent} open={job.open} close={closeJob} />
-    </main>
+    </div>
   );
-}
-
-/** Ctrl+, (Cmd+, on macOS), the shortcut most desktop apps use for settings. Returns the unsubscribe. */
-function onSettingsShortcut(open: () => void): () => void {
-  const listener = (event: KeyboardEvent) => {
-    if ((event.ctrlKey || event.metaKey) && event.key === ",") {
-      event.preventDefault();
-      open();
-    }
-  };
-  window.addEventListener("keydown", listener);
-  return () => window.removeEventListener("keydown", listener);
 }

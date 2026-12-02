@@ -45,10 +45,23 @@ What Kosmos has to remember lives in one SQLite database, `<dataDir>/kosmos.db`,
 
 ## Settings
 
-Settings are a dialog (title bar gear, or Ctrl+,) with one section per area, listed in `SECTIONS` in `components/settings/SettingsDialog.tsx`:
+Settings are a dialog (the gear at the start of the status bar, or Ctrl+,) with one section per area, listed in `SECTIONS` in `components/settings/SettingsDialog.tsx`:
 
 - **Appearance**: mode (system, light or dark), then colors for each of light and dark: a background and an accent, from which the whole palette is derived, plus optional surface, text and border overrides. Themes are presets that set both halves at once; changing any color makes it your own. Then interface font, corners and surfaces (textured or flat). Stored as settings.
 - **Agents**: the same cards as onboarding (`components/agents/AgentShelf.tsx`), so installs, sign-ins and updates are managed there once onboarding is done. Nothing here is stored.
+
+## Sidebar
+
+The main view is a full-height sidebar beside the content, each column drawing its own strip of the title bar. Its toggle stays pinned to the window's top-left corner (Ctrl+B). Drag the edge to resize it: 256px by default, at least 208, and never so wide that the content gets less than 640. Dragging it nearly shut hides it, and a grip at the left edge brings it back (click, or drag it out). Double-clicking the edge resets the width. Width and open state are per-device conveniences, so they live in `localStorage`, not settings. It holds the search, the new-thread button and the thread list.
+
+**Threads are every agent's own history**, read where each agent keeps it, so a conversation shows up whether it was started in the agent's own app, another tool or Kosmos. Nothing is copied or imported: `packages/core/src/threads/` has one reader per agent.
+
+- **Claude Code**: `~/.claude/projects/<folder>/<session>.jsonl`. Only each file's start (directory, branch, first prompt) and end (the latest title, the user's own name winning over the generated one) are read, and what a file held is cached in Kosmos' database by size and mtime, so a rescan reads only files that changed.
+- **Codex**: its own index, the `threads` table in `state_<n>.sqlite`, without subagents or archived threads.
+- **OpenCode**: `session_v2` in `opencode.db`, top-level sessions that hold more than model switches.
+- **Grok Build**: `sessions/<folder>/<session>/summary.json`, titled from its search index or its first typed prompt.
+
+Other programs' databases are opened read-only with a short busy timeout. A thread is `<agent>:<session id>`, so the same session is one thread however it's reached. Each thread is placed in the git checkout holding its directory (worktrees count under their main checkout, read from `.git` without running git); home, temp, downloads and tools' hidden scratch folders are no project. The index scans at start and again when the window regains focus, at most every 10 seconds. Active threads are listed first and settled ones fold onto a shelf below. Anyone can settle a thread when its work is done, or un-settle it; the choice lives in Kosmos' `thread_settlement` table, keyed by thread id, never in the agent's store. Everything from before Kosmos first listed threads starts settled, as past work, and threads begun since start active. A settled thread comes back when its agent works on it again, from anywhere; an un-settled one stays active until settled again.
 
 ## Agents
 
