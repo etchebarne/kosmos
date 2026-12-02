@@ -41,8 +41,14 @@ export const AppearanceSchema = z.object({
 });
 export type Appearance = z.infer<typeof AppearanceSchema>;
 
+/** Usage percentages count what's spent or what's left. */
+export const UsageDisplaySchema = z.enum(["used", "remaining"]);
+export type UsageDisplay = z.infer<typeof UsageDisplaySchema>;
+
+export const UsageSettingsSchema = z.object({ display: UsageDisplaySchema });
+
 /** Everything the user can set, by section. Each section is an object of single values. */
-export const SettingsSchema = z.object({ appearance: AppearanceSchema });
+export const SettingsSchema = z.object({ appearance: AppearanceSchema, usage: UsageSettingsSchema });
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -54,10 +60,13 @@ export const DEFAULT_SETTINGS: Settings = {
     corners: "soft",
     surfaces: "textured",
   },
+  usage: { display: "used" },
 };
 
 /** Any subset of any sections; whatever is left out stays as it is. */
-export const SettingsPatchSchema = z.object({ appearance: AppearanceSchema.partial() }).partial();
+export const SettingsPatchSchema = z
+  .object({ appearance: AppearanceSchema.partial(), usage: UsageSettingsSchema.partial() })
+  .partial();
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 
 export const settingsGet = defineMethod({

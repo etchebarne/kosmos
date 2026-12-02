@@ -4,7 +4,7 @@ import type { Handlers } from "@kosmos/rpc";
 
 /** Thin translation from wire methods to core calls; no logic belongs here. */
 export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
-  const { agents, onboarding, settings } = kosmos;
+  const { agents, onboarding, settings, usage } = kosmos;
   return {
     "server.info": () => kosmos.serverInfo(),
     "agents.list": () => agents.list(),
@@ -19,5 +19,8 @@ export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
     "onboarding.complete": () => onboarding.complete(),
     "settings.get": () => settings.read(),
     "settings.update": (patch) => settings.update(patch),
+    "usage.get": () => usage.snapshot(),
+    "usage.refresh": ({ force }) => (usage.refresh(force), {}),
+    "usage.watch": ({ watching }) => (usage.watch(watching), {}),
   };
 }

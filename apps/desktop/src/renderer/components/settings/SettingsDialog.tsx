@@ -1,13 +1,15 @@
 import type { AgentId } from "@kosmos/contracts";
 import { Bot, type LucideIcon, Palette } from "lucide-react";
-import { type ComponentType, useState } from "react";
+import type { ComponentType } from "react";
 import { AgentShelf } from "../agents/AgentShelf.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs.tsx";
 
+export type SettingsSectionId = "appearance" | "agents";
+
 interface SettingsSection {
-  readonly id: string;
+  readonly id: SettingsSectionId;
   readonly label: string;
   readonly icon: LucideIcon;
   readonly description: string;
@@ -41,15 +43,16 @@ const SECTIONS: readonly SettingsSection[] = [
 interface SettingsDialogProps extends SectionProps {
   readonly open: boolean;
   onOpenChange(open: boolean): void;
+  /** Held by the host, so reopening returns to the same section and others can open it on one. */
+  readonly section: SettingsSectionId;
+  onSectionChange(section: SettingsSectionId): void;
 }
 
-export function SettingsDialog({ open, onOpenChange, onOpenJob }: SettingsDialogProps) {
-  // Held outside the content, which unmounts on close, so reopening returns to the same section.
-  const [section, setSection] = useState(SECTIONS[0]?.id);
+export function SettingsDialog({ open, onOpenChange, onOpenJob, section, onSectionChange }: SettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 p-0 sm:max-w-5xl">
-        <Tabs orientation="vertical" value={section} onValueChange={(next: string) => setSection(next)} className="h-[min(44rem,calc(100vh-6rem))] gap-0">
+        <Tabs orientation="vertical" value={section} onValueChange={(next: SettingsSectionId) => onSectionChange(next)} className="h-[min(44rem,calc(100vh-6rem))] gap-0">
           {/* Sunk into the slab, clear of its edge, so the overlay's rim and highlight run unbroken around it. */}
           <nav className="m-2 flex w-56 shrink-0 flex-col gap-4 rounded-xl border depth-well p-2">
             <DialogTitle className="px-3 pt-3 text-sm font-medium text-muted-foreground">Settings</DialogTitle>

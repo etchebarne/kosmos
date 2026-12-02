@@ -5,6 +5,8 @@ import { describeServer } from "./server-info.ts";
 import { createSettingsService, type SettingsService } from "./settings/settings-service.ts";
 import { createAppState } from "./storage/app-state.ts";
 import { openDatabase } from "./storage/database.ts";
+import { usageProviders } from "./usage/usage-catalog.ts";
+import { createUsageService, type UsageService } from "./usage/usage-service.ts";
 
 /** The application: every state transition and policy decision lives behind this object. */
 export interface Kosmos {
@@ -12,8 +14,9 @@ export interface Kosmos {
   readonly agents: AgentService;
   readonly onboarding: Onboarding;
   readonly settings: SettingsService;
+  readonly usage: UsageService;
   onEvent(listener: (event: ServerEvent) => void): () => void;
-  /** Releases the database; call once, on the way out. */
+  /** Stops polling and releases the database; call once, on the way out. */
   close(): void;
 }
 
@@ -31,16 +34,21 @@ export function createKosmos(options: KosmosOptions): Kosmos {
   const db = openDatabase(options.dataDir);
   const agents = createAgentService({ env: options.env, emit });
   agents.refresh();
+  const usage = createUsageService({ providers: usageProviders, runtime: (agentId) => agents.runtime(agentId), emit });
   const info = describeServer(options);
   return {
     serverInfo: () => info,
     agents,
     onboarding: createOnboarding(createAppState(db), () => new Date()),
     settings: createSettingsService(db, emit),
+    usage,
     onEvent(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    close: () => db.close(),
+    close() {
+      usage.dispose();
+      db.close();
+    },
   };
 }

@@ -70,9 +70,14 @@ type UpdateChannel = "latest" | "stable";
  * settings (the admin's file, then its drop-ins in name order) override the user's.
  */
 async function readUpdateChannel(env: Environment): Promise<UpdateChannel> {
-  const paths = [join(env["CLAUDE_CONFIG_DIR"] || join(homedir(), ".claude"), "settings.json"), ...(await managedSettingsPaths())];
+  const paths = [join(claudeConfigDir(env), "settings.json"), ...(await managedSettingsPaths())];
   const channels = await Promise.all(paths.map(readChannel));
   return channels.findLast((channel) => channel !== undefined) ?? "latest";
+}
+
+/** Where Claude Code keeps its settings and sign-in: `CLAUDE_CONFIG_DIR`, else `~/.claude`. */
+export function claudeConfigDir(env: Environment): string {
+  return env["CLAUDE_CONFIG_DIR"] || join(homedir(), ".claude");
 }
 
 async function managedSettingsPaths(): Promise<string[]> {

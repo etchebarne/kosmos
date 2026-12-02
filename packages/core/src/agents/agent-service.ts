@@ -22,6 +22,13 @@ export interface AgentService {
   cancelJob(agentId: AgentId): void;
   writeJobInput(agentId: AgentId, data: string): void;
   resizeJob(agentId: AgentId, cols: number, rows: number): void;
+  /** The installed agent's executable and the environment it runs with; null when it isn't installed. */
+  runtime(agentId: AgentId): Promise<AgentRuntime | null>;
+}
+
+export interface AgentRuntime {
+  readonly executable: string;
+  readonly env: Environment;
 }
 
 export interface AgentServiceOptions {
@@ -132,6 +139,14 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
     },
     writeJobInput: (agentId, data) => record(agentId).job?.write(data),
     resizeJob: (agentId, cols, rows) => record(agentId).job?.resize(cols, rows),
+    async runtime(agentId) {
+      const entry = record(agentId);
+      // The first check may still be finding the agent; a settled one is current enough.
+      if (entry.check) await entry.check;
+      else if (!entry.probe) await check(entry);
+      const command = entry.probe?.command;
+      return command ? { executable: command.path, env: await env() } : null;
+    },
   };
 }
 

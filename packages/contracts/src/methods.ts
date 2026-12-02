@@ -14,6 +14,7 @@ import {
 import { onboardingComplete, onboardingState } from "./onboarding.ts";
 import { serverInfo } from "./server.ts";
 import { settingsChanged, settingsGet, settingsUpdate } from "./settings.ts";
+import { usageChanged, usageGet, usageRefresh, usageWatch } from "./usage.ts";
 
 export const methods = {
   [serverInfo.name]: serverInfo,
@@ -29,6 +30,9 @@ export const methods = {
   [onboardingComplete.name]: onboardingComplete,
   [settingsGet.name]: settingsGet,
   [settingsUpdate.name]: settingsUpdate,
+  [usageGet.name]: usageGet,
+  [usageRefresh.name]: usageRefresh,
+  [usageWatch.name]: usageWatch,
 } as const;
 
 export type Methods = typeof methods;
@@ -37,6 +41,7 @@ export const events = {
   [agentUpdated.name]: agentUpdated,
   [agentJobOutput.name]: agentJobOutput,
   [settingsChanged.name]: settingsChanged,
+  [usageChanged.name]: usageChanged,
 } as const;
 
 export type Events = typeof events;

@@ -21,6 +21,11 @@ const JOB_METHODS = {
   signIn: "agents.signIn",
 } as const;
 
+/** The agent's name as its definition gives it, the one place agent names come from. */
+export function useAgentName(agentId: AgentId): string {
+  return useAgents((state) => state.agents.find((agent) => agent.id === agentId)?.name ?? agentId);
+}
+
 export const useAgents = create<AgentsState>((set, get) => ({
   agents: [],
   starting: new Set(),

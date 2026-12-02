@@ -63,6 +63,17 @@ Kosmos installs, signs in and updates the agent CLIs itself. All of it lives in 
 - **Jobs run in a real PTY** (`node-pty`) and stream to an xterm.js view, so progress bars, prompts and pasted sign-in codes work. Output chunks carry stream offsets so a client joining mid-job never duplicates or reorders output.
 - **Readiness** (`checking → install → attention → signIn → ready`) is derived in core, so every client shows the same next step.
 
+## Usage
+
+The status bar shows how much of each agent's plan is spent ("Used | ✳ 12% ◎ 0% …"), and opens a roster with every window, its reset and a details card per agent. The readers live in `packages/core/src/usage/`, one per agent, each using the sign-in the agent's own CLI saved:
+
+- **Claude Code**: `GET api.anthropic.com/api/oauth/usage` with the OAuth token from `~/.claude/.credentials.json` (the Keychain on macOS). Five-hour and weekly windows; the plan comes from the credentials (`max` plus the `max_20x` tier is shown as Ultra).
+- **Codex**: `account/rateLimits/read` over `codex app-server`'s JSON-RPC, so Codex renews its own token; `chatgpt.com/backend-api/wham/usage` fills in when the CLI can't answer.
+- **Grok Build**: `GET cli-chat-proxy.grok.com/v1/billing` with the key in `~/.grok/auth.json`. Its tokens live about an hour and only the CLI renews them, so an expired one waits for Grok's next run.
+- **OpenCode**: only OpenCode Go has limits (`opencode.ai/zen/go/v1/usage`); without a Go key the agent has no row. Gemini CLI publishes no usage.
+
+Kosmos never refreshes another tool's tokens. Reads are polled every 15 minutes, and only while a window has focus (the renderer reports it with `usage.watch`); focusing reads anything older than 5 minutes. Failures back off from 30 s to 15 min and honor `Retry-After`. The last good windows stay through failures for 30 minutes, or a day for ones that clear themselves (an expired token, rate limiting), minus any window that has since reset. Whether percentages count what is used or what is left is a setting.
+
 ## Design system
 
 The renderer's look lives in `apps/desktop/src/renderer/styles/`, in four layers that only ever point downward:
