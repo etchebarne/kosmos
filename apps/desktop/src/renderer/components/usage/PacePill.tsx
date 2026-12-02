@@ -15,9 +15,9 @@ export function PacePill({ window, now }: { readonly window: ForecastedWindow; r
   return (
     <span
       title={paceHint(pace)}
-      className={cn("inline-flex h-[18px] shrink-0 items-center gap-1.5 rounded-full px-2 text-[10.5px] font-medium whitespace-nowrap", PILL_TONE[paceTone(pace)])}
+      className={cn("inline-flex h-4.5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-medium whitespace-nowrap", PILL_TONE[paceTone(pace)])}
     >
-      <span aria-hidden className="size-[5px] rounded-full bg-current" />
+      <span aria-hidden className="size-1.25 rounded-full bg-current" />
       {paceText(pace)}
     </span>
   );

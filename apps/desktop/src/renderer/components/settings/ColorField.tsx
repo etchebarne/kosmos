@@ -16,6 +16,8 @@ interface ColorFieldProps {
 
 /** A labelled swatch that opens a color picker. */
 export function ColorField({ label, description, value, derived, onChange, onReset }: ColorFieldProps) {
+  // The swatch shows the user's own color, which is data rather than styling.
+  // oxlint-disable-next-line design-system/no-raw-color
   const shown = value ?? derived ?? "#000000";
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
@@ -34,7 +36,7 @@ export function ColorField({ label, description, value, derived, onChange, onRes
             aria-label={`${label}: ${value === null ? "derived" : shown}`}
             className="flex h-8 items-center gap-2 rounded-lg border depth-well py-1 pr-2.5 pl-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span aria-hidden className="size-6 rounded-md shadow-[inset_0_0_0_1px_var(--neutral-a6)]" style={{ background: shown }} />
+            <span aria-hidden className="size-6 rounded-md inset-ring inset-ring-input" style={{ background: shown }} />
             <span className={value === null ? "w-16 text-muted-foreground" : "w-16 font-mono text-xs uppercase"}>
               {value === null ? "Auto" : value}
             </span>

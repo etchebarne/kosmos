@@ -8,6 +8,7 @@
 - NEVER write core logic in `apps/desktop/` or `apps/server/`, keep it strictly in `packages/core/`. The server is a thin transport: handlers translate a wire call into a core call and nothing more.
 - Every message that crosses a process boundary is defined once, as a zod schema, in `packages/contracts/`. Change the contract first, then both sides.
 - Keep client-server UI communication responsive: lightweight interactions must update optimistically or asynchronously where appropriate, never block on full synchronous persistence or slow round trips, and avoid temporary label/disabled-state changes that cause visible layout churn.
+- Style the renderer only with the design system: semantic color tokens, the type and spacing scales, `rounded-*` and the `depth-*`/`tone-*` utilities. Missing a token? Add it to `styles/` and `index.css`, don't hand-roll it in a component. `pnpm lint` enforces this (`apps/desktop/lint/`); disable a rule only on the line, with a comment saying why.
 - Name files after the domain concept they hold. No `utils`, `helpers` or `common` files.
 - Comments are rare and say why, not what.
 - Write tests where bugs hide: protocol parsing, security boundaries, persistence and migrations, state machines and concurrency. Don't test UI glue or copy.

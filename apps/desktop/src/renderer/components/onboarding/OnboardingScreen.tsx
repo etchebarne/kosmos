@@ -46,7 +46,7 @@ export function OnboardingScreen() {
           className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center px-8 py-12"
           data-entrance={painted ? "running" : "pending"}
         >
-          <h1 className="rise-in text-[26px] font-semibold tracking-tight" style={rise({ from: 12 })}>
+          <h1 className="rise-in text-heading font-semibold tracking-tight" style={rise({ from: 12 })}>
             Set up your agents
           </h1>
           <p className="rise-in mt-2 text-sm text-muted-foreground" style={rise({ from: 12 })}>

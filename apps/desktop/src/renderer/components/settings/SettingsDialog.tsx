@@ -58,7 +58,7 @@ export function SettingsDialog({ open, onOpenChange, onOpenJob, section, onSecti
             <DialogTitle className="px-3 pt-3 text-sm font-medium text-muted-foreground">Settings</DialogTitle>
             <TabsList variant="line" className="w-full items-stretch gap-1 p-0">
               {SECTIONS.map(({ id, label, icon: Icon }) => (
-                <TabsTrigger key={id} value={id} className="h-10 gap-2.5 px-3 text-[15px] after:hidden data-active:depth-control">
+                <TabsTrigger key={id} value={id} className="h-10 gap-2.5 px-3 text-title after:hidden data-active:depth-control">
                   <Icon />
                   {label}
                 </TabsTrigger>
@@ -68,7 +68,7 @@ export function SettingsDialog({ open, onOpenChange, onOpenJob, section, onSecti
           {SECTIONS.map(({ id, label, description, content: Content }) => (
             <TabsContent key={id} value={id} className="min-w-0 overflow-y-auto p-10">
               <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
-              <DialogDescription className="mt-1.5 text-[15px]">{description}</DialogDescription>
+              <DialogDescription className="mt-1.5 text-title">{description}</DialogDescription>
               <div className="mt-8">
                 <Content onOpenJob={onOpenJob} />
               </div>

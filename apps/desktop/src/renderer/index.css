@@ -8,12 +8,18 @@
 @import "./styles/theme.css";
 @import "./styles/depth.css";
 @import "./styles/appearance.css";
+@import "./styles/tone.css";
 
 /* The nearest theme root wins, so a `.light` preview inside a dark app renders light. */
 @custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
 
-/* Only semantic tokens become utilities, so components can't reach for a raw scale step. */
+/*
+ * Only semantic tokens become utilities, so components can't reach for a raw scale step: the
+ * default palette is cleared first. `apps/desktop/lint/` enforces the rest of this vocabulary.
+ */
 @theme inline {
+  --color-*: initial;
+
   --font-sans: var(--interface-font);
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-heading: var(--font-sans);
@@ -30,10 +36,12 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-contrast: var(--destructive-contrast);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -42,6 +50,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-knob: var(--knob);
+  --color-backdrop: var(--backdrop);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -55,6 +65,17 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
+  /* Sizes by role, between Tailwind's steps where the interface needs them. */
+  --text-caption: 0.6875rem;
+  --text-label: 0.8125rem;
+  --text-title: 0.9375rem;
+  --text-heading: 1.625rem;
+  --text-display: 3.25rem;
+  /* A unit trailing a number (`42%`), sized to whatever number it follows. */
+  --text-unit: 0.82em;
+
+  --shadow-drop-sm: var(--drop-sm);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

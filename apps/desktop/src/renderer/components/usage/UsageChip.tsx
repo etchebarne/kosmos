@@ -35,12 +35,12 @@ export function UsageChip({ usage }: { readonly usage: ProviderUsage }) {
   const stale = usage.status === "error" && !isNotice(usage) && !isWaitingForAgent(usage);
   return (
     <span
-      className="inline-flex items-center gap-[5px]"
+      className="inline-flex items-center gap-1.25"
       title={`${name} ${wholePercent(shown.usedPercent)}% used`}
     >
       {icon}
       <CompactPercent usedPercent={shown.usedPercent} />
-      {stale && <AlertTriangle aria-hidden className="size-[11px] text-muted-foreground/80" />}
+      {stale && <AlertTriangle aria-hidden className="size-2.75 text-faint-foreground" />}
     </span>
   );
 }
@@ -50,7 +50,7 @@ function CompactPercent({ usedPercent }: { readonly usedPercent: number }) {
   return (
     <span className="text-foreground tabular-nums">
       {wholePercent(usedPercent)}
-      <span className="text-[0.82em] opacity-70">%</span>
+      <span className="text-unit opacity-70">%</span>
     </span>
   );
 }

@@ -21,7 +21,7 @@ export function ThreadList({ query }: { readonly query: string }) {
   const matching = snapshot.threads.filter((thread) => matchesQuery(thread, query));
   if (matching.length === 0) {
     const message = !loaded || (snapshot.scanning && snapshot.threads.length === 0) ? "Loading threads…" : query ? "No threads found" : "No threads yet";
-    return <p className="px-2 py-6 text-center text-xs text-muted-foreground/60">{message}</p>;
+    return <p className="px-2 py-6 text-center text-xs text-faint-foreground">{message}</p>;
   }
 
   const { active, settled } = sectionThreads(matching);

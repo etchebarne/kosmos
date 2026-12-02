@@ -35,7 +35,7 @@ export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }
   return (
     <div className="w-full text-xs">
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-        <span className="text-[13px] leading-5 font-semibold text-foreground">Usage</span>
+        <span className="text-label leading-5 font-semibold text-foreground">Usage</span>
         <DropdownMenuItem
           closeOnClick={false}
           onClick={onRefresh}
@@ -47,14 +47,14 @@ export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }
           <RefreshCw className={cn("size-3", refreshing && "animate-spin")} />
         </DropdownMenuItem>
       </div>
-      {featured ? <UsageSpotlight usage={featured} now={now} /> : <div className="border-t border-border/70" />}
+      {featured ? <UsageSpotlight usage={featured} now={now} /> : <div className="border-t border-border" />}
       <div className="pt-0.5 pb-1.5">
         {byMostUsed(providers).map((usage) => (
           <UsageRow key={usage.provider} usage={usage} now={now} featured={usage === featured} />
         ))}
       </div>
-      <div className="border-t border-border/70" />
-      <DropdownMenuItem onClick={onManageAgents} className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-[13px] text-foreground">
+      <div className="border-t border-border" />
+      <DropdownMenuItem onClick={onManageAgents} className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-label text-foreground">
         Manage Agents…
         <ChevronRight className="size-3.5 text-muted-foreground" />
       </DropdownMenuItem>
@@ -74,7 +74,7 @@ function UsageRow({ usage, now, featured }: { readonly usage: ProviderUsage; rea
     return (
       <div className={ROW}>
         {logo}
-        <span className="truncate text-[13px] font-medium">
+        <span className="truncate text-label font-medium">
           {name}
           <span className="ml-1.5 font-normal text-muted-foreground">{statusLabel(usage, name)}</span>
         </span>
@@ -89,15 +89,15 @@ function UsageRow({ usage, now, featured }: { readonly usage: ProviderUsage; rea
       className={cn(
         ROW,
         "cursor-pointer",
-        featured && "bg-foreground/[0.05] before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-r-sm before:bg-foreground",
+        featured && "bg-foreground/5 before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-r-sm before:bg-foreground",
       )}
     >
       {logo}
-      <span className="truncate text-[13px] font-medium text-foreground">
+      <span className="truncate text-label font-medium text-foreground">
         {name}
         <span className="ml-1.5 font-normal text-muted-foreground">{windowTitle(window.windowMinutes)}</span>
       </span>
-      <span className="text-right text-[11px] whitespace-nowrap text-muted-foreground/70 tabular-nums">
+      <span className="text-right text-caption whitespace-nowrap text-faint-foreground tabular-nums">
         {window.resetsAt !== null && formatResetDuration(window.resetsAt - now)}
       </span>
       <UsageBar window={window} size="small" label={`${name} usage`} />

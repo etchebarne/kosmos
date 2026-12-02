@@ -73,6 +73,8 @@ function SaturationSquare({ hsv, onPick }: AreaProps) {
       className="relative h-36 cursor-crosshair touch-none rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       style={{
         backgroundColor: hsvToHex({ h: hsv.h, s: 1, v: 1 }),
+        // The picker paints the color space itself, not the theme.
+        // oxlint-disable-next-line design-system/no-raw-color
         backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
       }}
       onKeyDown={nudge}
@@ -83,6 +85,8 @@ function SaturationSquare({ hsv, onPick }: AreaProps) {
   );
 }
 
+// The hue wheel, not the theme.
+// oxlint-disable-next-line design-system/no-raw-color
 const HUES = "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
 
 function HueStrip({ hsv, onPick }: AreaProps) {
@@ -116,7 +120,9 @@ function Thumb({ left, top, color }: { readonly left: number; readonly top: numb
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute size-3.5 -translate-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_1px_3px_rgb(0_0_0/0.4)]"
+      // White ringed in black stays visible over any color the picker can show, which no theme token does.
+      // oxlint-disable-next-line design-system/no-raw-color, design-system/no-arbitrary-shadow
+      className="pointer-events-none absolute size-3.5 -translate-1/2 rounded-full border-2 border-[white] shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_1px_3px_rgb(0_0_0/0.4)]"
       style={{ left: `${left * 100}%`, top: `${top * 100}%`, backgroundColor: color }}
     />
   );

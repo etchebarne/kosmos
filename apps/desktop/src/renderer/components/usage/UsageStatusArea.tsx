@@ -17,13 +17,13 @@ export function UsageStatusArea({ onManageAgents }: { onManageAgents(): void }) 
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label="Usage"
-        className="inline-flex h-full min-w-0 items-center gap-3.5 rounded-sm px-2 text-[11px] text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring data-popup-open:bg-muted"
+        className="inline-flex h-full min-w-0 items-center gap-3.5 rounded-sm px-2 text-caption text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring data-popup-open:bg-muted"
       >
         {inAgentOrder(providers, agents).map((usage) => (
           <UsageChip key={usage.provider} usage={usage} />
         ))}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-[440px] max-w-[calc(100vw-1rem)] p-0">
+      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-110 max-w-[calc(100vw-1rem)] p-0">
         <UsageRoster
           providers={providers}
           refreshing={refreshing}

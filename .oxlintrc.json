@@ -1,5 +1,30 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "error", "suspicious": "warn" },
-  "ignorePatterns": ["**/dist/**", "**/release/**", "desktop/**", "target/**"]
+  "ignorePatterns": ["**/dist/**", "**/release/**", "desktop/**", "target/**"],
+  "overrides": [
+    {
+      "files": ["apps/desktop/src/renderer/**/*.{ts,tsx}"],
+      "jsPlugins": ["./apps/desktop/lint/design-system-plugin.ts"],
+      "rules": {
+        "design-system/no-default-palette": "error",
+        "design-system/no-raw-color": "error",
+        "design-system/no-arbitrary-font-size": "error",
+        "design-system/no-arbitrary-radius": "error",
+        "design-system/no-arbitrary-shadow": "error",
+        "design-system/no-faded-text": "error",
+        "design-system/no-arbitrary-opacity": "error",
+        "design-system/no-arbitrary-spacing": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/desktop/src/renderer/lib/palette.ts",
+        "apps/desktop/src/renderer/lib/theme-presets.ts",
+        "apps/desktop/src/renderer/lib/css-color.ts",
+        "apps/desktop/src/renderer/lib/color-space.ts"
+      ],
+      "rules": { "design-system/no-raw-color": "off" }
+    }
+  ]
 }

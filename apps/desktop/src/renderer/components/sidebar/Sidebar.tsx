@@ -9,7 +9,7 @@ import { ThreadList } from "./ThreadList.tsx";
 import { MIN_SIDEBAR_WIDTH } from "./sidebar-width.ts";
 
 /** Where the window's title-bar controls start, clear of the fixed sidebar toggle. */
-export const TITLEBAR_CONTENT_LEFT = "pl-[52px]";
+export const TITLEBAR_CONTENT_LEFT = "pl-13";
 
 /** The full-height column on the left: every agent's threads. */
 export function Sidebar() {
@@ -87,7 +87,7 @@ function SidebarRail({ onPointerDown }: { onPointerDown(event: React.PointerEven
       aria-label="Resize sidebar"
       onPointerDown={onPointerDown}
       onDoubleClick={() => useSidebar.getState().resetWidth()}
-      className="absolute inset-y-0 -right-2 z-20 w-4 cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 hover:after:bg-sidebar-border"
+      className="absolute inset-y-0 -right-2 z-20 w-4 cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 hover:after:bg-sidebar-border"
     />
   );
 }
