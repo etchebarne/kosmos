@@ -1,28 +1,19 @@
-import type { ProviderUsage, UsageDisplay } from "@kosmos/contracts";
+import type { ProviderUsage } from "@kosmos/contracts";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/class-names";
 import { useAgentName } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
-import {
-  displayedPercent,
-  isNotice,
-  isWaitingForAgent,
-  statusLabel,
-  tightestWindow,
-} from "./usage-presentation.ts";
+import { useUsagePicks } from "./usage-picks.ts";
+import { isNotice, isWaitingForAgent, shownWindow, statusLabel, wholePercent } from "./usage-presentation.ts";
 
-interface UsageChipProps {
-  readonly usage: ProviderUsage;
-  readonly display: UsageDisplay;
-}
-
-/** One provider in the status bar: the percentage of its tightest window. */
-export function UsageChip({ usage, display }: UsageChipProps) {
+/** One provider in the status bar: the percentage of the window it's shown by. */
+export function UsageChip({ usage }: { readonly usage: ProviderUsage }) {
   const name = useAgentName(usage.provider);
+  const { pickedWindows } = useUsagePicks();
   const icon = <AgentLogo agentId={usage.provider} size={12} />;
-  const tightest = tightestWindow(usage);
+  const shown = shownWindow(usage, pickedWindows[usage.provider]);
 
-  if (!tightest) {
+  if (!shown) {
     if (usage.status === "idle") return <ChipText>{icon}···</ChipText>;
     if (isNotice(usage)) {
       return (
@@ -45,20 +36,20 @@ export function UsageChip({ usage, display }: UsageChipProps) {
   return (
     <span
       className="inline-flex items-center gap-[5px]"
-      title={`${name} ${displayedPercent(tightest.usedPercent, display)}% ${display === "used" ? "used" : "left"}`}
+      title={`${name} ${wholePercent(shown.usedPercent)}% used`}
     >
       {icon}
-      <CompactPercent usedPercent={tightest.usedPercent} display={display} />
+      <CompactPercent usedPercent={shown.usedPercent} />
       {stale && <AlertTriangle aria-hidden className="size-[11px] text-muted-foreground/80" />}
     </span>
   );
 }
 
 /** A regular-weight bright number with a smaller, dimmer unit. */
-function CompactPercent({ usedPercent, display }: { readonly usedPercent: number; readonly display: UsageDisplay }) {
+function CompactPercent({ usedPercent }: { readonly usedPercent: number }) {
   return (
     <span className="text-foreground tabular-nums">
-      {displayedPercent(usedPercent, display)}
+      {wholePercent(usedPercent)}
       <span className="text-[0.82em] opacity-70">%</span>
     </span>
   );

@@ -114,6 +114,21 @@
   }
 }
 
+/* A bar filling from its start when it first appears; later changes ride its width transition instead. */
+@utility fill-in {
+  animation: fill-in 600ms var(--ease-out-strong) 80ms both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes fill-in {
+  from {
+    clip-path: inset(0 100% 0 0 round 9999px);
+  }
+}
+
 /*
  * One scrollbar everywhere, terminals included: a rounded thumb in the theme's neutral, floating on
  * no track, with no arrow buttons. The transparent border insets the thumb from the edge, and the

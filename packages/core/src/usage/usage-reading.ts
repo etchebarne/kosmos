@@ -35,9 +35,9 @@ export function failure(
   status: "error" | "unavailable",
   failureKind: UsageFailureKind,
   error: string,
-  retryAt: number | null = null,
+  retryAfter: number | null = null,
 ): UsageReading {
-  return { status, failureKind, error, retryAt };
+  return { status, failureKind, error, retryAt: retryAfter };
 }
 
 /** The usual reading of a non-success answer: auth, throttling, the server, or something else. */

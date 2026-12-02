@@ -1,70 +1,60 @@
-import type { AgentId, ProviderUsage, UsageDisplay } from "@kosmos/contracts";
+import type { ProviderUsage } from "@kosmos/contracts";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/class-names";
 import { useAgentName } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
-import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../ui/dropdown-menu.tsx";
-import { ProviderDetails } from "./ProviderDetails.tsx";
-import { UsageBar, UsageDisplayToggle, UsageValue, useUsageSettings } from "./UsageMeter.tsx";
+import { DropdownMenuItem } from "../ui/dropdown-menu.tsx";
+import { pickSpotlight, useUsagePicks } from "./usage-picks.ts";
+import { TONE_TEXT, UsageBar } from "./UsageMeter.tsx";
+import { UsageSpotlight } from "./UsageSpotlight.tsx";
 import {
   byMostUsed,
-  formatPlan,
+  countdownTimes,
+  featuredProvider,
   formatResetDuration,
+  shownWindow,
   statusLabel,
-  tightestWindow,
+  usageTone,
+  windowTitle,
+  wholePercent,
 } from "./usage-presentation.ts";
 import { useResetCountdown } from "./use-reset-countdown.ts";
-
-const FOOTER_ROW = "w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-[13px] text-foreground";
 
 interface UsageRosterProps {
   readonly providers: readonly ProviderUsage[];
   readonly refreshing: boolean;
   onRefresh(): void;
-  onSignIn(agentId: AgentId): void;
   onManageAgents(): void;
 }
 
-/** The usage popover: one row per provider, most used first, each opening its details. */
-export function UsageRoster({ providers, refreshing, onRefresh, onSignIn, onManageAgents }: UsageRosterProps) {
-  const { display } = useUsageSettings();
-  const now = useResetCountdown(providers.flatMap((usage) => usage.windows.map((window) => window.resetsAt)));
+/** The usage popover: the featured agent's card over one row per agent, most used first. */
+export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }: UsageRosterProps) {
+  const { spotlight } = useUsagePicks();
+  const now = useResetCountdown(providers.flatMap((usage) => countdownTimes(usage.windows)));
+  const featured = featuredProvider(providers, spotlight);
   return (
     <div className="w-full text-xs">
-      <div className="flex items-center justify-between gap-2 pt-3 pr-3.5 pb-2 pl-3.5">
-        <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <span className="text-[13px] font-semibold text-foreground">Usage</span>
-          <DropdownMenuItem
-            closeOnClick={false}
-            onClick={onRefresh}
-            aria-label="Refresh rate limits"
-            title="Refresh usage data"
-            className="size-5 justify-center p-0"
-          >
-            <RefreshCw className={cn("size-3", refreshing && "animate-spin")} />
-          </DropdownMenuItem>
-        </div>
-        <UsageDisplayToggle />
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+        <span className="text-[13px] leading-5 font-semibold text-foreground">Usage</span>
+        <DropdownMenuItem
+          closeOnClick={false}
+          onClick={onRefresh}
+          aria-label="Refresh usage"
+          title="Refresh usage data"
+          // The glyph, not its hover box, lines up with the numbers below.
+          className="-mr-1 size-5 justify-center p-0 text-muted-foreground"
+        >
+          <RefreshCw className={cn("size-3", refreshing && "animate-spin")} />
+        </DropdownMenuItem>
+      </div>
+      {featured ? <UsageSpotlight usage={featured} now={now} /> : <div className="border-t border-border/70" />}
+      <div className="pt-0.5 pb-1.5">
+        {byMostUsed(providers).map((usage) => (
+          <UsageRow key={usage.provider} usage={usage} now={now} featured={usage === featured} />
+        ))}
       </div>
       <div className="border-t border-border/70" />
-      {byMostUsed(providers).map((usage) =>
-        usage.failureKind === "not-signed-in" ? (
-          <DropdownMenuItem key={usage.provider} onClick={() => onSignIn(usage.provider)} className="w-full cursor-pointer rounded-none px-3.5 py-2.5">
-            <UsageRow usage={usage} display={display} now={now} signIn />
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuSub key={usage.provider}>
-            <DropdownMenuSubTrigger className="w-full cursor-pointer gap-2 rounded-none px-3.5 py-2.5 [&>svg:last-child]:size-3.5 [&>svg:last-child]:text-muted-foreground">
-              <UsageRow usage={usage} display={display} now={now} />
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-72 p-3">
-              <ProviderDetails usage={usage} display={display} />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        ),
-      )}
-      <div className="border-t border-border/70" />
-      <DropdownMenuItem onClick={onManageAgents} className={FOOTER_ROW}>
+      <DropdownMenuItem onClick={onManageAgents} className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-[13px] text-foreground">
         Manage Agents…
         <ChevronRight className="size-3.5 text-muted-foreground" />
       </DropdownMenuItem>
@@ -72,50 +62,48 @@ export function UsageRoster({ providers, refreshing, onRefresh, onSignIn, onMana
   );
 }
 
-interface UsageRowProps {
-  readonly usage: ProviderUsage;
-  readonly display: UsageDisplay;
-  readonly now: number;
-  readonly signIn?: boolean;
-}
+const ROW = "relative grid h-9 w-full grid-cols-[16px_minmax(0,1fr)_48px_84px_34px] items-center gap-2.5 rounded-none px-3.5";
 
-function UsageRow({ usage, display, now, signIn = false }: UsageRowProps) {
+/** One agent by its shown window; choosing it features it in the card above. */
+function UsageRow({ usage, now, featured }: { readonly usage: ProviderUsage; readonly now: number; readonly featured: boolean }) {
   const name = useAgentName(usage.provider);
-  const plan = formatPlan(usage.plan, usage.provider);
+  const { pickedWindows } = useUsagePicks();
+  const window = shownWindow(usage, pickedWindows[usage.provider]);
+  const logo = <AgentLogo agentId={usage.provider} size={16} />;
+  if (!window) {
+    return (
+      <div className={ROW}>
+        {logo}
+        <span className="truncate text-[13px] font-medium">
+          {name}
+          <span className="ml-1.5 font-normal text-muted-foreground">{statusLabel(usage, name)}</span>
+        </span>
+      </div>
+    );
+  }
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        <AgentLogo agentId={usage.provider} size={16} />
-      </span>
-      <span className="min-w-14 shrink truncate text-[13px] font-medium text-foreground">
+    <DropdownMenuItem
+      closeOnClick={false}
+      onClick={() => pickSpotlight(usage.provider)}
+      aria-current={featured || undefined}
+      className={cn(
+        ROW,
+        "cursor-pointer",
+        featured && "bg-foreground/[0.05] before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-r-sm before:bg-foreground",
+      )}
+    >
+      {logo}
+      <span className="truncate text-[13px] font-medium text-foreground">
         {name}
-        {plan && <span className="font-normal text-muted-foreground"> · {plan}</span>}
+        <span className="ml-1.5 font-normal text-muted-foreground">{windowTitle(window.windowMinutes)}</span>
       </span>
-      {usage.windows.length === 0 ? (
-        <>
-          <span className="min-w-0 text-[11px] break-words text-muted-foreground">{statusLabel(usage, name)}</span>
-          {signIn && (
-            <span className="ml-auto shrink-0 rounded-md border bg-secondary px-2.5 py-0.5 text-xs text-foreground">Sign in</span>
-          )}
-        </>
-      ) : (
-        <RowSummary usage={usage} name={name} display={display} now={now} />
-      )}
-    </div>
-  );
-}
-
-/** The tightest window's reset, bar and percentage. */
-function RowSummary({ usage, name, display, now }: { readonly usage: ProviderUsage; readonly name: string; readonly display: UsageDisplay; readonly now: number }) {
-  const headline = tightestWindow(usage);
-  if (!headline) return null;
-  return (
-    <span className="ml-auto flex shrink-0 items-center gap-2">
-      {headline.resetsAt !== null && (
-        <span className="text-[11px] text-muted-foreground">{formatResetDuration(headline.resetsAt - now)}</span>
-      )}
-      <UsageBar usedPercent={headline.usedPercent} display={display} label={`${name} usage`} className="w-12" />
-      <UsageValue usedPercent={headline.usedPercent} display={display} className="w-9 text-right text-[12px] font-medium" />
-    </span>
+      <span className="text-right text-[11px] whitespace-nowrap text-muted-foreground/70 tabular-nums">
+        {window.resetsAt !== null && formatResetDuration(window.resetsAt - now)}
+      </span>
+      <UsageBar window={window} size="small" label={`${name} usage`} />
+      <span className={cn("text-right text-xs font-medium tabular-nums", TONE_TEXT[usageTone(window.usedPercent)])}>
+        {wholePercent(window.usedPercent)}%
+      </span>
+    </DropdownMenuItem>
   );
 }

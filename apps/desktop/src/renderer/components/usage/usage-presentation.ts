@@ -1,4 +1,4 @@
-import type { AgentId, AgentStatus, ProviderUsage, UsageDisplay, UsageWindow } from "@kosmos/contracts";
+import type { AgentId, AgentStatus, ForecastedWindow, ProviderUsage } from "@kosmos/contracts";
 
 /** Anthropic renamed Max 5x to Max and Max 20x to Ultra; Claude Code still stores the old tiers. */
 const RENAMED_CLAUDE_PLANS: Readonly<Record<string, string>> = { max_5x: "Max", max_20x: "Ultra" };
@@ -10,12 +10,12 @@ const DAY_MS = 24 * HOUR_MS;
 /** Chips keep the agents' own order whatever the numbers do, so each stays where the eye expects it. */
 export function inAgentOrder(providers: readonly ProviderUsage[], agents: readonly AgentStatus[]): ProviderUsage[] {
   const position = (usage: ProviderUsage) => agents.findIndex((agent) => agent.id === usage.provider);
-  return [...providers].sort((a, b) => position(a) - position(b));
+  return providers.toSorted((a, b) => position(a) - position(b));
 }
 
 /** Most used first; providers with nothing to show sink to the bottom. */
 export function byMostUsed(providers: readonly ProviderUsage[]): ProviderUsage[] {
-  return [...providers].sort((a, b) => maxUsed(b) - maxUsed(a));
+  return providers.toSorted((a, b) => maxUsed(b) - maxUsed(a));
 }
 
 function maxUsed(usage: ProviderUsage): number {
@@ -34,18 +34,60 @@ export function formatPlan(plan: string | null, provider: AgentId): string | nul
     .join(" ");
 }
 
-/** The window closest to running out: the one that decides when the agent stops. */
-export function tightestWindow(usage: ProviderUsage): UsageWindow | null {
-  return usage.windows.reduce<UsageWindow | null>(
-    (tightest, window) => (tightest === null || window.usedPercent > tightest.usedPercent ? window : tightest),
+/** The featured agent: the one the user chose while it has windows, otherwise the most used. */
+export function featuredProvider(providers: readonly ProviderUsage[], spotlight: AgentId | null): ProviderUsage | null {
+  const candidates = byMostUsed(providers).filter((usage) => usage.windows.length > 0);
+  return candidates.find((usage) => usage.provider === spotlight) ?? candidates[0] ?? null;
+}
+
+/** The window an agent is shown by: the one the user picked while it still exists, otherwise the most pressing. */
+export function shownWindow(usage: ProviderUsage, picked: number | undefined): ForecastedWindow | null {
+  return usage.windows.find((window) => window.windowMinutes === picked) ?? pressingWindow(usage);
+}
+
+/** The window that stops the agent first: the soonest to run out, then the one ending highest. */
+export function pressingWindow(usage: ProviderUsage): ForecastedWindow | null {
+  return usage.windows.reduce<ForecastedWindow | null>(
+    (pressing, window) => (pressing === null || urgency(window) < urgency(pressing) ? window : pressing),
     null,
   );
 }
 
-/** The percentage as shown: used, or what's left of the rounded used value so the two always add up. */
-export function displayedPercent(usedPercent: number, display: UsageDisplay): number {
-  const used = Math.round(Math.min(100, Math.max(0, usedPercent)));
-  return display === "used" ? used : 100 - used;
+/** Lower is more pressing: a time to running out beats any projection, and a higher projection beats a lower. */
+function urgency(window: ForecastedWindow): number {
+  const exhaustsAt = window.forecast?.exhaustsAt;
+  if (exhaustsAt != null) return exhaustsAt;
+  return Number.MAX_SAFE_INTEGER - (window.forecast?.projectedPercent ?? window.usedPercent);
+}
+
+/** Whole percent, clamped, as every number and bar shows it. */
+export function wholePercent(value: number): number {
+  return Math.round(Math.min(100, Math.max(0, value)));
+}
+
+export type Pace =
+  | { readonly kind: "reached" }
+  | { readonly kind: "runs-out"; readonly inMs: number }
+  | { readonly kind: "on-pace"; readonly projectedPercent: number };
+
+/** What the forecast says right now, or null while it's too early in the window to tell. */
+export function paceOf(window: ForecastedWindow, now: number): Pace | null {
+  if (window.usedPercent >= 100) return { kind: "reached" };
+  if (!window.forecast) return null;
+  const { exhaustsAt, projectedPercent } = window.forecast;
+  if (exhaustsAt !== null) return exhaustsAt <= now ? { kind: "reached" } : { kind: "runs-out", inMs: exhaustsAt - now };
+  return { kind: "on-pace", projectedPercent: wholePercent(projectedPercent) };
+}
+
+/** A pace's color: red once it runs out, amber when it ends close to the limit. */
+export function paceTone(pace: Pace): UsageTone {
+  if (pace.kind !== "on-pace") return "urgent";
+  return usageTone(pace.projectedPercent);
+}
+
+/** Every moment a countdown in these windows changes: each reset, and each forecast running out. */
+export function countdownTimes(windows: readonly ForecastedWindow[]): (number | null)[] {
+  return windows.flatMap((window) => [window.resetsAt, window.forecast?.exhaustsAt ?? null]);
 }
 
 /** A window named by its length, as the roster and chips label it: 5h, wk, 30d. */
@@ -78,11 +120,6 @@ export function formatResetDuration(ms: number): string {
   return minutes % 60 > 0 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
 }
 
-export function resetsIn(window: UsageWindow, now: number): string | null {
-  if (window.resetsAt === null) return null;
-  const duration = formatResetDuration(window.resetsAt - now);
-  return duration === "now" ? "resets now" : `resets in ${duration}`;
-}
 
 /** When a countdown label next changes: past the next minute, or the next hour once a day or more remains. */
 export function nextTickDelay(now: number, resetTimes: readonly number[]): number | null {

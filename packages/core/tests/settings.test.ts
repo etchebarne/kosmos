@@ -55,4 +55,14 @@ describe("settings", () => {
     store(db, "appearance", JSON.stringify("x"));
     expect(loadSettings(db).appearance).toEqual({ ...DEFAULT_SETTINGS.appearance, font: "inter" });
   });
+
+  test("usage picks persist per agent, and the old used/left choice is ignored", () => {
+    const db = database();
+    store(db, "usage.display", JSON.stringify("remaining"));
+    const service = createSettingsService(db, () => {});
+    service.update({ usage: { pickedWindows: { claude: 10_080 }, spotlight: "codex" } });
+    expect(loadSettings(db).usage).toEqual({ pickedWindows: { claude: 10_080 }, spotlight: "codex" });
+    expect(() => service.update({ usage: { pickedWindows: { cursor: 300 } as never } })).toThrow();
+    expect(() => service.update({ usage: { pickedWindows: { claude: 0 } } })).toThrow();
+  });
 });

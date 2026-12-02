@@ -1,6 +1,7 @@
 import type { AgentId, ProviderUsage, ServerEvent, UsageFailureKind, UsageSnapshot } from "@kosmos/contracts";
 import type { AgentRuntime } from "../agents/agent-service.ts";
 import { agentCatalog } from "../agents/catalog.ts";
+import { withForecast } from "./usage-forecast.ts";
 import type { UsageProvider, UsageReading } from "./usage-reading.ts";
 
 export const POLL_INTERVAL_MS = 15 * 60_000;
@@ -50,7 +51,7 @@ export function createUsageService(options: UsageServiceOptions): UsageService {
   let timer: ReturnType<typeof setInterval> | null = null;
 
   const snapshot = (): UsageSnapshot => ({
-    providers: entries.flatMap((entry) => (entry.usage ? [entry.usage] : [])),
+    providers: shownUsage(entries),
     refreshing: entries.some((entry) => entry.reading),
   });
   const publish = () => options.emit({ name: "usage.changed", payload: snapshot() });
@@ -97,6 +98,11 @@ export function createUsageService(options: UsageServiceOptions): UsageService {
   };
 }
 
+/** Agents with usage to show; one that isn't signed in has none, and signing in lives with the agents. */
+export function shownUsage(entries: readonly ProviderEntry[]): ProviderUsage[] {
+  return entries.flatMap(({ usage }) => (usage && usage.failureKind !== "not-signed-in" ? [usage] : []));
+}
+
 function newEntry(provider: UsageProvider): ProviderEntry {
   return { provider, usage: null, lastAttemptAt: null, lastSuccessAt: null, failureStreak: 0, retryAt: null, reading: false };
 }
@@ -124,7 +130,7 @@ export function applyReading(entry: ProviderEntry, reading: UsageReading | null,
   }
   const id = entry.provider.id;
   if (reading.status === "ok") {
-    const windows = [...reading.windows].sort((a, b) => a.windowMinutes - b.windowMinutes);
+    const windows = reading.windows.toSorted((a, b) => a.windowMinutes - b.windowMinutes).map((window) => withForecast(window, now));
     entry.usage = { provider: id, status: "ok", windows, plan: reading.plan, error: null, failureKind: null, updatedAt: now };
     entry.lastSuccessAt = now;
     entry.failureStreak = 0;

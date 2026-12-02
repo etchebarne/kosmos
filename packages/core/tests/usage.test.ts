@@ -5,7 +5,8 @@ import { parseCodexBackendUsage, parseCodexRateLimits } from "../src/usage/codex
 import { parseGrokAuth, parseGrokBilling } from "../src/usage/grok-usage.ts";
 import { parseOpenCodeGoUsage } from "../src/usage/opencode-usage.ts";
 import { resetTime, retryAt, type UsageProvider, type UsageReading } from "../src/usage/usage-reading.ts";
-import { applyReading, isDue, MIN_REFETCH_MS, type ProviderEntry, retryDelay } from "../src/usage/usage-service.ts";
+import { forecastWindow } from "../src/usage/usage-forecast.ts";
+import { applyReading, isDue, MIN_REFETCH_MS, type ProviderEntry, retryDelay, shownUsage } from "../src/usage/usage-service.ts";
 
 const HOUR = 60 * 60_000;
 
@@ -120,6 +121,24 @@ describe("provider responses", () => {
   });
 });
 
+const ok = (usedPercent: number, resetsAt: number | null): UsageReading => ({
+  status: "ok",
+  windows: [{ usedPercent, windowMinutes: 300, resetsAt }],
+  plan: "pro",
+});
+const failed = (failureKind: "network" | "stale-token" | "rate-limited", retry: number | null = null): UsageReading => ({
+  status: "error",
+  failureKind,
+  error: "x",
+  retryAt: retry,
+});
+
+const window = (usedPercent: number, windowMinutes: number, resetsInHours: number | null) => ({
+  usedPercent,
+  windowMinutes,
+  resetsAt: resetsInHours === null ? null : resetsInHours * HOUR,
+});
+
 describe("refresh policy", () => {
   const provider: UsageProvider = { id: "claude", read: async () => null };
   const entry = (): ProviderEntry => ({
@@ -130,17 +149,6 @@ describe("refresh policy", () => {
     failureStreak: 0,
     retryAt: null,
     reading: false,
-  });
-  const ok = (usedPercent: number, resetsAt: number | null): UsageReading => ({
-    status: "ok",
-    windows: [{ usedPercent, windowMinutes: 300, resetsAt }],
-    plan: "pro",
-  });
-  const failed = (failureKind: "network" | "stale-token" | "rate-limited", retry: number | null = null): UsageReading => ({
-    status: "error",
-    failureKind,
-    error: "x",
-    retryAt: retry,
   });
 
   test("failed reads retry after 30 s, doubling to a 15 min cap", () => {
@@ -186,5 +194,55 @@ describe("refresh policy", () => {
     expect(e.usage).toMatchObject({ status: "unavailable", windows: [], failureKind: "not-signed-in" });
     applyReading(e, null, 2);
     expect(e.usage).toBeNull();
+  });
+
+  test("agents that aren't signed in stay out of the snapshot; other failures stay in", () => {
+    const signedOut = entry();
+    applyReading(signedOut, { status: "unavailable", failureKind: "not-signed-in", error: "Not signed in" }, 0);
+    const offline = entry();
+    applyReading(offline, failed("network"), 0);
+    const fine = entry();
+    applyReading(fine, ok(10, null), 0);
+    expect(shownUsage([signedOut, offline, fine, entry()]).map((usage) => usage.status)).toEqual(["error", "ok"]);
+  });
+
+  test("good readings carry each window's forecast as of when they were read", () => {
+    const e = entry();
+    // 60% in the first 2.5 h of 5 h: 24% an hour, so the last 40% goes in 1 h 40 m.
+    applyReading(e, ok(60, 2.5 * HOUR), 0);
+    expect(e.usage?.windows[0]?.forecast).toEqual({ projectedPercent: 100, exhaustsAt: 100 * 60_000 });
+  });
+});
+
+describe("forecast", () => {
+  const week = 10_080;
+
+  test("extends the pace so far to the reset", () => {
+    // 117 h into a week at 41%: about 0.35% an hour, so about 59% by the reset 51 h out.
+    const forecast = forecastWindow(window(41, week, 51), 0);
+    expect(forecast?.exhaustsAt).toBeNull();
+    expect(forecast?.projectedPercent).toBeCloseTo(58.87, 1);
+  });
+
+  test("says when the limit runs out if that comes before the reset", () => {
+    // 16 h 20 m into a day at 93%: the last 7% goes in about 1 h 14 m, well before the reset.
+    const forecast = forecastWindow(window(93, 1_440, 7 + 40 / 60), 0);
+    expect(forecast?.projectedPercent).toBe(100);
+    expect(forecast?.exhaustsAt).toBeCloseTo((7 / 93) * (16 + 20 / 60) * HOUR, -3);
+  });
+
+  test("a spent window has already run out", () => {
+    expect(forecastWindow(window(100, 300, 2), 5)).toEqual({ projectedPercent: 100, exhaustsAt: 5 });
+  });
+
+  test("nothing used ends at nothing", () => {
+    expect(forecastWindow(window(0, 300, 1), 0)).toEqual({ projectedPercent: 0, exhaustsAt: null });
+  });
+
+  test("no forecast early in a window, without a reset time, or once it has reset", () => {
+    expect(forecastWindow(window(5, 300, 4.6), 0)).toBeNull();
+    expect(forecastWindow(window(5, 300, 4.5), 0)).not.toBeNull();
+    expect(forecastWindow(window(40, 300, null), 0)).toBeNull();
+    expect(forecastWindow(window(40, 300, 0), 0)).toBeNull();
   });
 });

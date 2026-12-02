@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AgentIdSchema } from "./agents.ts";
 import { defineEvent } from "./event.ts";
 import { defineMethod } from "./method.ts";
 
@@ -41,11 +42,12 @@ export const AppearanceSchema = z.object({
 });
 export type Appearance = z.infer<typeof AppearanceSchema>;
 
-/** Usage percentages count what's spent or what's left. */
-export const UsageDisplaySchema = z.enum(["used", "remaining"]);
-export type UsageDisplay = z.infer<typeof UsageDisplaySchema>;
-
-export const UsageSettingsSchema = z.object({ display: UsageDisplaySchema });
+export const UsageSettingsSchema = z.object({
+  /** The window, in minutes, each agent is shown by where the user picked one; the rest show the one that runs out first. */
+  pickedWindows: z.partialRecord(AgentIdSchema, z.number().int().positive()),
+  /** The agent the usage card features, or null for whichever is closest to a limit. */
+  spotlight: AgentIdSchema.nullable(),
+});
 
 /** Everything the user can set, by section. Each section is an object of single values. */
 export const SettingsSchema = z.object({ appearance: AppearanceSchema, usage: UsageSettingsSchema });
@@ -60,7 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
     corners: "soft",
     surfaces: "textured",
   },
-  usage: { display: "used" },
+  usage: { pickedWindows: {}, spotlight: null },
 };
 
 /** Any subset of any sections; whatever is left out stays as it is. */

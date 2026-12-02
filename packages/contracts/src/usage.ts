@@ -14,6 +14,19 @@ export const UsageWindowSchema = z.object({
 });
 export type UsageWindow = z.infer<typeof UsageWindowSchema>;
 
+/** Where a window is heading if the pace so far holds, as of the reading it came from. */
+export const UsageForecastSchema = z.object({
+  /** 0–100: what will be used by the reset at this pace. */
+  projectedPercent: z.number().min(0).max(100),
+  /** Unix ms when this pace uses the window up, or null when it lasts until the reset. */
+  exhaustsAt: z.number().nullable(),
+});
+export type UsageForecast = z.infer<typeof UsageForecastSchema>;
+
+/** A window as clients see it: the reading plus its forecast, null while too early in the window to tell. */
+export const ForecastedWindowSchema = UsageWindowSchema.extend({ forecast: UsageForecastSchema.nullable() });
+export type ForecastedWindow = z.infer<typeof ForecastedWindowSchema>;
+
 /** Why a reading failed, so the copy can tell a problem to fix from one that fixes itself. */
 export const UsageFailureKindSchema = z.enum([
   "not-signed-in",
@@ -34,7 +47,7 @@ export const ProviderUsageSchema = z.object({
   provider: AgentIdSchema,
   status: UsageReadingStatusSchema,
   /** Shortest window first. After a failure, the last good windows stay while they're recent. */
-  windows: z.array(UsageWindowSchema),
+  windows: z.array(ForecastedWindowSchema),
   /** As the provider names it (`max_20x`, `free`); the client words it. */
   plan: z.string().nullable(),
   error: z.string().nullable(),
@@ -45,7 +58,7 @@ export const ProviderUsageSchema = z.object({
 export type ProviderUsage = z.infer<typeof ProviderUsageSchema>;
 
 export const UsageSnapshotSchema = z.object({
-  /** Only agents that have usage to read: installed, and for OpenCode, on a Go plan. */
+  /** Only agents that have usage to read: installed, signed in, and for OpenCode, on a Go plan. */
   providers: z.array(ProviderUsageSchema),
   refreshing: z.boolean(),
 });

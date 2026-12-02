@@ -12,7 +12,6 @@ import { useSidebar } from "../../stores/sidebar-store.ts";
 import { Sidebar, TITLEBAR_CONTENT_LEFT } from "../sidebar/Sidebar.tsx";
 import { SidebarToggle } from "../sidebar/SidebarToggle.tsx";
 import { UsageStatusArea } from "../usage/UsageStatusArea.tsx";
-import { useAgents } from "../../stores/agents-store.ts";
 
 export function HomeScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -33,10 +32,6 @@ export function HomeScreen() {
     setSettingsOpen(false);
     setJobFromSettings(fromSettings);
     job.show(agentId);
-  };
-  const signIn = (agentId: AgentId) => {
-    openJob(agentId, false);
-    void useAgents.getState().runJob(agentId, "signIn");
   };
   const closeJob = () => {
     job.close();
@@ -60,7 +55,7 @@ export function HomeScreen() {
             <StatusBarItem aria-label="Settings" title="Settings (Ctrl+,)" onClick={() => setSettingsOpen(true)}>
               <Settings />
             </StatusBarItem>
-            <UsageStatusArea onSignIn={signIn} onManageAgents={() => openSettings("agents")} />
+            <UsageStatusArea onManageAgents={() => openSettings("agents")} />
           </>
         }
         end={<RunningJobItem onOpen={(agentId) => openJob(agentId, false)} />}
