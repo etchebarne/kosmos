@@ -30,6 +30,7 @@ export function createMainWindow(outDir: string): BrowserWindow {
   });
   window.once("ready-to-show", () => window.show());
   followPageAppearance(window);
+  enableZoomShortcuts(window);
   if (!app.isPackaged) enableDevShortcuts(window);
   void loadRenderer(window, outDir);
   return window;
@@ -83,6 +84,31 @@ function enableDevShortcuts(window: BrowserWindow): void {
     }
     event.preventDefault();
   });
+}
+
+/** Chromium's own zoom bounds, in its ±0.5 steps. */
+const MIN_ZOOM_LEVEL = -3;
+const MAX_ZOOM_LEVEL = 5;
+
+/** The menu bar carried zoom's accelerators; without it, Ctrl +, - and 0 are handled here. */
+function enableZoomShortcuts(window: BrowserWindow): void {
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || !(input.control || input.meta) || input.alt) return;
+    const step = zoomStep(input);
+    if (step === null) return;
+    const { webContents } = window;
+    const level = step === 0 ? 0 : webContents.getZoomLevel() + step;
+    webContents.setZoomLevel(Math.min(MAX_ZOOM_LEVEL, Math.max(MIN_ZOOM_LEVEL, level)));
+    event.preventDefault();
+  });
+}
+
+/** +0.5 to zoom in, -0.5 out, 0 to reset; null for other keys. Shift is ignored, so Ctrl = and Ctrl + both zoom in. */
+function zoomStep(input: Electron.Input): number | null {
+  if (input.key === "=" || input.key === "+" || input.code === "NumpadAdd") return 0.5;
+  if (input.key === "-" || input.key === "_" || input.code === "NumpadSubtract") return -0.5;
+  if (input.key === "0" || input.code === "Numpad0") return 0;
+  return null;
 }
 
 function loadRenderer(window: BrowserWindow, outDir: string): Promise<void> {
