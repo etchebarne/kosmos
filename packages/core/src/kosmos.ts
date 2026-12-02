@@ -1,10 +1,13 @@
 import type { ServerEvent, ServerInfo } from "@kosmos/contracts";
 import { createAgentService, type AgentService } from "./agents/agent-service.ts";
+import { childEnvironment } from "./host/child-environment.ts";
 import { createOnboarding, type Onboarding } from "./onboarding.ts";
 import { describeServer } from "./server-info.ts";
 import { createSettingsService, type SettingsService } from "./settings/settings-service.ts";
 import { createAppState } from "./storage/app-state.ts";
 import { openDatabase } from "./storage/database.ts";
+import { threadSources } from "./threads/thread-catalog.ts";
+import { createThreadIndex, type ThreadIndex } from "./threads/thread-index.ts";
 import { usageProviders } from "./usage/usage-catalog.ts";
 import { createUsageService, type UsageService } from "./usage/usage-service.ts";
 
@@ -15,6 +18,7 @@ export interface Kosmos {
   readonly onboarding: Onboarding;
   readonly settings: SettingsService;
   readonly usage: UsageService;
+  readonly threads: ThreadIndex;
   onEvent(listener: (event: ServerEvent) => void): () => void;
   /** Stops polling and releases the database; call once, on the way out. */
   close(): void;
@@ -35,6 +39,8 @@ export function createKosmos(options: KosmosOptions): Kosmos {
   const agents = createAgentService({ env: options.env, emit });
   agents.refresh();
   const usage = createUsageService({ providers: usageProviders, runtime: (agentId) => agents.runtime(agentId), emit });
+  const threads = createThreadIndex({ db, env: childEnvironment(options.env, options.env["PATH"] ?? ""), sources: threadSources, emit });
+  threads.refresh();
   const info = describeServer(options);
   return {
     serverInfo: () => info,
@@ -42,6 +48,7 @@ export function createKosmos(options: KosmosOptions): Kosmos {
     onboarding: createOnboarding(createAppState(db), () => new Date()),
     settings: createSettingsService(db, emit),
     usage,
+    threads,
     onEvent(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

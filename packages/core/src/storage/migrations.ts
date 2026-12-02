@@ -15,6 +15,20 @@ export const migrations: readonly string[] = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   ) STRICT`,
+  // What a transcript file held when last read, so a rescan reads only files that changed.
+  // `thread` is null for files that hold no conversation worth listing.
+  `CREATE TABLE transcript_cache (
+    path TEXT PRIMARY KEY,
+    size INTEGER NOT NULL,
+    mtime_ms INTEGER NOT NULL,
+    thread TEXT
+  ) STRICT`,
+  // The last time someone settled or un-settled a thread by hand; it wins over the default.
+  `CREATE TABLE thread_settlement (
+    thread_id TEXT PRIMARY KEY,
+    settled INTEGER NOT NULL CHECK (settled IN (0, 1)),
+    changed_at INTEGER NOT NULL
+  ) STRICT`,
 ];
 
 /** Brings the database up to the latest version. Each migration commits on its own, or not at all. */

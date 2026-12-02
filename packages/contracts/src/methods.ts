@@ -14,6 +14,7 @@ import {
 import { onboardingComplete, onboardingState } from "./onboarding.ts";
 import { serverInfo } from "./server.ts";
 import { settingsChanged, settingsGet, settingsUpdate } from "./settings.ts";
+import { threadsChanged, threadsGet, threadsRefresh, threadsSettle } from "./threads.ts";
 import { usageChanged, usageGet, usageRefresh, usageWatch } from "./usage.ts";
 
 export const methods = {
@@ -33,6 +34,9 @@ export const methods = {
   [usageGet.name]: usageGet,
   [usageRefresh.name]: usageRefresh,
   [usageWatch.name]: usageWatch,
+  [threadsGet.name]: threadsGet,
+  [threadsRefresh.name]: threadsRefresh,
+  [threadsSettle.name]: threadsSettle,
 } as const;
 
 export type Methods = typeof methods;
@@ -42,6 +46,7 @@ export const events = {
   [agentJobOutput.name]: agentJobOutput,
   [settingsChanged.name]: settingsChanged,
   [usageChanged.name]: usageChanged,
+  [threadsChanged.name]: threadsChanged,
 } as const;
 
 export type Events = typeof events;
