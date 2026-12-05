@@ -15,6 +15,7 @@ const thread = (id: string, updatedAt: number, extra: Partial<ThreadSummary> = {
   createdAt: updatedAt,
   updatedAt,
   settled: false,
+  running: null,
   ...extra,
 });
 

@@ -9,6 +9,10 @@
 @import "./styles/depth.css";
 @import "./styles/appearance.css";
 @import "./styles/tone.css";
+@import "./styles/conversation.css";
+
+/* Streamdown renders markdown with utility classes of its own; Tailwind has to see them to emit them. */
+@source "../../node_modules/streamdown/dist/*.js";
 
 /* The nearest theme root wins, so a `.light` preview inside a dark app renders light. */
 @custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));

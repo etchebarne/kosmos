@@ -1,7 +1,9 @@
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Environment } from "../host/child-environment.ts";
 import { readForeignDatabase } from "../storage/foreign-database.ts";
+import { codexRunning } from "./codex-running.ts";
 import { type NativeThread, type ThreadSource, titleFromPrompt, UNTITLED } from "./native-thread.ts";
 
 interface CodexThreadRow {
@@ -24,13 +26,17 @@ const QUERY = `SELECT id, name, title, first_user_message, cwd, git_branch, crea
 export const codexThreads: ThreadSource = {
   agent: "codex",
   async list({ env }) {
-    const home = env["CODEX_HOME"] || join(homedir(), ".codex");
-    const database = await latestStateDatabase(home);
+    const database = await latestStateDatabase(codexHome(env));
     if (!database) return [];
     const rows = readForeignDatabase(database, (db) => db.prepare(QUERY).all() as unknown as CodexThreadRow[]);
     return (rows ?? []).map(codexThread);
   },
+  running: codexRunning,
 };
+
+export function codexHome(env: Environment): string {
+  return env["CODEX_HOME"] || join(homedir(), ".codex");
+}
 
 export function codexThread(row: CodexThreadRow): NativeThread {
   return {
@@ -52,7 +58,7 @@ function stripPreamble(prompt: string): string {
 }
 
 /** `state_<n>.sqlite`, highest schema generation first. */
-async function latestStateDatabase(home: string): Promise<string | null> {
+export async function latestStateDatabase(home: string): Promise<string | null> {
   const names = await readdir(home).catch(() => []);
   const generations = names
     .map((name) => /^state_(\d+)\.sqlite$/.exec(name))

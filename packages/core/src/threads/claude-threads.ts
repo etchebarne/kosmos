@@ -2,6 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { claudeConfigDir } from "../agents/claude.ts";
 import { readHead, readTail } from "../host/file-window.ts";
+import { claudeRunning } from "./claude-running.ts";
 import { type NativeThread, type ThreadSource, titleFromPrompt, UNTITLED } from "./native-thread.ts";
 
 /** Enough of a transcript's start to hold its directory and first prompt in almost every session. */
@@ -33,6 +34,7 @@ export const claudeThreads: ThreadSource = {
     cache.prune(`${projects}/`, seen);
     return threads;
   },
+  running: claudeRunning,
 };
 
 /** Top-level transcripts only: subagents keep theirs in folders beside them. */
@@ -49,6 +51,17 @@ async function transcriptFiles(projects: string): Promise<string[]> {
       }),
   );
   return lists.flat();
+}
+
+/** Sessions are filed by the folder they ran in, under a name only Claude Code knows how to derive. */
+export async function claudeTranscriptPath(configDir: string, sessionId: string): Promise<string | null> {
+  const projects = join(configDir, "projects");
+  const folders = await readdir(projects, { withFileTypes: true }).catch(() => []);
+  for (const folder of folders.filter((entry) => entry.isDirectory())) {
+    const files = await readdir(join(projects, folder.name)).catch((): string[] => []);
+    if (files.includes(`${sessionId}.jsonl`)) return join(projects, folder.name, `${sessionId}.jsonl`);
+  }
+  return null;
 }
 
 async function readTranscript(path: string, size: number, mtimeMs: number): Promise<NativeThread | null> {
@@ -141,7 +154,7 @@ export function cleanPrompt(text: string): string | null {
 }
 
 /** Each whole JSON line; a line cut off at the window's edge is skipped. */
-function* jsonLines(text: string): Generator<Record<string, unknown>> {
+export function* jsonLines(text: string): Generator<Record<string, unknown>> {
   for (const line of text.split("\n")) {
     if (!line.startsWith("{")) continue;
     try {

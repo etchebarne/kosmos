@@ -11,7 +11,23 @@ import {
   agentsWriteJobInput,
   agentUpdated,
 } from "./agents.ts";
+import {
+  attachmentsSave,
+  chatChanged,
+  chatCommands,
+  chatCommandsChanged,
+  chatInterrupt,
+  chatOpen,
+  chatOptions,
+  chatRespond,
+  chatSend,
+  chatStart,
+  chatResume,
+  chatSendNow,
+  chatUnqueue,
+} from "./chat.ts";
 import { onboardingComplete, onboardingState } from "./onboarding.ts";
+import { branchesList, branchesSwitch, foldersList, projectsAdd, projectsChanged, projectsList, projectsRemove } from "./projects.ts";
 import { serverInfo } from "./server.ts";
 import { settingsChanged, settingsGet, settingsUpdate } from "./settings.ts";
 import { threadsChanged, threadsGet, threadsRefresh, threadsSettle } from "./threads.ts";
@@ -37,6 +53,23 @@ export const methods = {
   [threadsGet.name]: threadsGet,
   [threadsRefresh.name]: threadsRefresh,
   [threadsSettle.name]: threadsSettle,
+  [chatOptions.name]: chatOptions,
+  [chatCommands.name]: chatCommands,
+  [chatOpen.name]: chatOpen,
+  [chatStart.name]: chatStart,
+  [chatSend.name]: chatSend,
+  [chatInterrupt.name]: chatInterrupt,
+  [chatRespond.name]: chatRespond,
+  [chatUnqueue.name]: chatUnqueue,
+  [chatSendNow.name]: chatSendNow,
+  [chatResume.name]: chatResume,
+  [attachmentsSave.name]: attachmentsSave,
+  [projectsList.name]: projectsList,
+  [projectsAdd.name]: projectsAdd,
+  [projectsRemove.name]: projectsRemove,
+  [foldersList.name]: foldersList,
+  [branchesList.name]: branchesList,
+  [branchesSwitch.name]: branchesSwitch,
 } as const;
 
 export type Methods = typeof methods;
@@ -47,6 +80,9 @@ export const events = {
   [settingsChanged.name]: settingsChanged,
   [usageChanged.name]: usageChanged,
   [threadsChanged.name]: threadsChanged,
+  [chatChanged.name]: chatChanged,
+  [chatCommandsChanged.name]: chatCommandsChanged,
+  [projectsChanged.name]: projectsChanged,
 } as const;
 
 export type Events = typeof events;

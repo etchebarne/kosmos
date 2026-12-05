@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { ServerEvent, ThreadSummary, ThreadsSnapshot } from "@kosmos/contracts";
+import type { AgentId, ServerEvent, ThreadProject, ThreadSummary, ThreadsSnapshot } from "@kosmos/contracts";
 import type { Environment } from "../host/child-environment.ts";
 import type { NativeThread, ThreadSource } from "./native-thread.ts";
 import { createProjectResolver } from "./project-root.ts";
@@ -11,19 +11,36 @@ const MIN_RESCAN_MS = 10_000;
 
 export interface ThreadIndex {
   snapshot(): ThreadsSnapshot;
-  /** Rescans unless one just ran; a request during a scan runs once that scan ends. */
-  refresh(): void;
+  /** Rescans unless one just ran (or `force`); a request during a scan runs once that scan ends. */
+  refresh(force?: boolean): void;
   settle(threadId: string, settled: boolean): void;
+  find(threadId: string): ThreadSummary | undefined;
+  /** Lists a thread Kosmos just started, until a scan finds it in its agent's history. */
+  track(thread: TrackedThread): void;
+  /** Says again what the threads are, for something that changed outside a scan: where a turn is running. */
+  announce(): void;
+}
+
+export interface TrackedThread {
+  readonly agent: AgentId;
+  readonly nativeId: string;
+  readonly cwd: string;
+  readonly title: string;
+  readonly at: number;
 }
 
 /** A thread as its agent's history has it, before anyone settles it. */
-export type ScannedThread = Omit<ThreadSummary, "settled">;
+export type ScannedThread = Omit<ThreadSummary, "settled" | "running">;
 
 export interface ThreadIndexOptions {
   readonly db: DatabaseSync;
   readonly env: Environment;
   readonly sources: readonly ThreadSource[];
   readonly emit: (event: ServerEvent) => void;
+  /** The project the user added that holds a directory, which wins over the checkout it's in. */
+  readonly addedProject?: (cwd: string) => ThreadProject | null;
+  /** Where a turn is running on a thread right now, if one is. */
+  readonly running?: (threadId: string) => ThreadSummary["running"];
   readonly now?: () => number;
 }
 
@@ -34,20 +51,25 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
   const choices = settlement.all();
   const firstScanAt = settlement.firstScanAt(now());
   let threads: ScannedThread[] = [];
+  const tracked = new Map<string, ScannedThread>();
   let scanning: Promise<void> | null = null;
   let queued = false;
   let lastScanAt = Number.NEGATIVE_INFINITY;
 
-  const snapshot = (): ThreadsSnapshot => ({
-    threads: threads.map((thread) => ({ ...thread, settled: isSettled(thread, choices.get(thread.id), firstScanAt) })),
-    scanning: scanning !== null,
-  });
+  const summary = (thread: ScannedThread): ThreadSummary => {
+    const running = options.running?.(thread.id) ?? null;
+    // A thread at work is never shelved, whatever its history's age says.
+    return { ...thread, running, settled: running === null && isSettled(thread, choices.get(thread.id), firstScanAt) };
+  };
+  const listed = () => (tracked.size === 0 ? threads : newestPerId([...tracked.values(), ...threads]));
+  const snapshot = (): ThreadsSnapshot => ({ threads: listed().map(summary), scanning: scanning !== null });
   const publish = () => options.emit({ name: "threads.changed", payload: snapshot() });
 
   const scan = async () => {
     lastScanAt = now();
     // Fresh each scan: a folder that became a repository should move into its project.
-    const project = createProjectResolver();
+    const checkout = createProjectResolver();
+    const project = async (cwd: string) => options.addedProject?.(cwd) ?? (await checkout(cwd));
     const found = await Promise.all(
       options.sources.map(async (source) => {
         const native = await source.list({ env: options.env, cache }).catch(() => []);
@@ -55,6 +77,7 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
       }),
     );
     threads = newestPerId(found.flat());
+    for (const thread of threads) tracked.delete(thread.id);
   };
 
   const run = () => {
@@ -71,16 +94,27 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
 
   return {
     snapshot,
-    refresh() {
+    refresh(force = false) {
       if (scanning) {
         queued = true;
         return;
       }
-      if (now() - lastScanAt < MIN_RESCAN_MS) return;
+      if (!force && now() - lastScanAt < MIN_RESCAN_MS) return;
       run();
     },
+    find(threadId) {
+      const thread = listed().find((candidate) => candidate.id === threadId);
+      return thread && summary(thread);
+    },
+    track({ agent, nativeId, cwd, title, at }) {
+      const id = `${agent}:${nativeId}`;
+      const project = options.addedProject?.(cwd) ?? null;
+      tracked.set(id, { id, agent, nativeId, title, cwd, branch: null, project, createdAt: at, updatedAt: at });
+      publish();
+    },
+    announce: publish,
     settle(threadId, settled) {
-      if (!threads.some((thread) => thread.id === threadId)) return;
+      if (!listed().some((thread) => thread.id === threadId)) return;
       const choice = { settled, at: now() };
       settlement.set(threadId, choice);
       choices.set(threadId, choice);

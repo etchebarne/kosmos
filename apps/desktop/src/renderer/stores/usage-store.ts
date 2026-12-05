@@ -1,7 +1,7 @@
 import type { UsageSnapshot } from "@kosmos/contracts";
 import { create } from "zustand";
-import { serverClient } from "../lib/server.ts";
-import { followWindowFocus } from "../lib/window-focus.ts";
+import { onServerReturn, serverClient } from "../lib/server.ts";
+import { followWindowFocus, isWindowWatched } from "../lib/window-focus.ts";
 
 interface UsageState {
   readonly snapshot: UsageSnapshot;
@@ -17,8 +17,11 @@ export const useUsage = create<UsageState>((set) => ({
   load() {
     loading ??= (async () => {
       const client = await serverClient();
+      const read = async () => set({ snapshot: await client.call("usage.get", {}) });
       client.on("usage.changed", (snapshot) => set({ snapshot }));
-      set({ snapshot: await client.call("usage.get", {}) });
+      // A server that restarted has forgotten who is watching.
+      onServerReturn(() => void client.call("usage.watch", { watching: isWindowWatched() }).then(read));
+      await read();
       // Usage is polled only while someone can see it.
       followWindowFocus((watching) => void client.call("usage.watch", { watching }));
     })();

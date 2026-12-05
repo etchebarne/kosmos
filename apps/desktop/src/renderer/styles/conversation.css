@@ -1,0 +1,45 @@
+/*
+ * Conversation: what only a chat needs. Text that shimmers while the agent is busy, and the
+ * colors a diff's added and removed lines sit on.
+ */
+:root,
+.light,
+.dark {
+  --diff-added: color-mix(in oklab, var(--success) 14%, transparent);
+  --diff-removed: color-mix(in oklab, var(--destructive) 14%, transparent);
+}
+
+/* A highlight sweeping across muted text: the agent is working on this. */
+@utility shimmer-text {
+  background: linear-gradient(90deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%) 0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-text 1.6s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    color: var(--muted-foreground);
+  }
+}
+
+@keyframes shimmer-text {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@utility diff-added {
+  background-color: var(--diff-added);
+}
+
+@utility diff-removed {
+  background-color: var(--diff-removed);
+}
+
+/* Content cut short fades out at its foot instead of ending on a hard edge. */
+@utility fade-out-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.75rem), transparent);
+}

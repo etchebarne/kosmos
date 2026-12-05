@@ -1,6 +1,9 @@
-import { Search, SquarePen, X } from "lucide-react";
+import { FolderPlus, Search, SquarePen, X } from "lucide-react";
 import { useState } from "react";
+import { useProjects } from "../../stores/projects-store.ts";
+import { useSettings } from "../../stores/settings-store.ts";
 import { useSidebar } from "../../stores/sidebar-store.ts";
+import { useThreads } from "../../stores/threads-store.ts";
 import { KosmosMark } from "../brand/KosmosMark.tsx";
 import { Button } from "../ui/button.tsx";
 import type { SidebarDrag } from "./use-sidebar-drag.ts";
@@ -70,12 +73,22 @@ function ThreadsHeader({ query, onQueryChange }: { readonly query: string; onQue
           </button>
         )}
       </label>
-      {/* Threads come with agent sessions; until then there's nothing to start one in. */}
-      <Button variant="ghost" size="icon-sm" aria-label="New thread" title="New thread (Ctrl+N)" disabled>
+      <Button variant="ghost" size="icon-sm" aria-label="Add project" title="Add project" onClick={() => void addProject()}>
+        <FolderPlus className="size-4" />
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label="New thread" title="New thread (Ctrl+N)" onClick={() => useThreads.getState().select(null)}>
         <SquarePen className="size-4" />
       </Button>
     </div>
   );
+}
+
+/** Asks for a folder and, once it is a project, opens a new thread set to start in it. */
+async function addProject(): Promise<void> {
+  const added = await useProjects.getState().pick();
+  if (!added) return;
+  useSettings.getState().update({ chat: { project: added.path } });
+  useThreads.getState().select(null);
 }
 
 /** The edge to drag: a wide, invisible hit area with a hairline that shows on hover. Double-click resets the width. */

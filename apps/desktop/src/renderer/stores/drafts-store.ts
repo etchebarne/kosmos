@@ -1,0 +1,92 @@
+import type { ChatAttachment } from "@kosmos/contracts";
+import { create } from "zustand";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+
+/** The draft of the thread that doesn't exist yet. */
+export const NEW_THREAD_DRAFT = "new";
+
+/** Drafts are written this long after the last keystroke, not on every one. */
+const SAVE_DELAY_MS = 300;
+
+export interface DraftAttachment extends ChatAttachment {
+  /** An object URL for images, to show before sending. */
+  readonly previewUrl: string | null;
+}
+
+export interface Draft {
+  readonly text: string;
+  readonly attachments: readonly DraftAttachment[];
+}
+
+const EMPTY: Draft = { text: "", attachments: [] };
+
+interface DraftsState {
+  /** What's typed but not sent, per thread, so switching threads or restarting loses nothing. */
+  readonly drafts: Readonly<Record<string, Draft>>;
+  setText(key: string, text: string): void;
+  attach(key: string, attachments: readonly DraftAttachment[]): void;
+  detach(key: string, path: string): void;
+  clear(key: string): void;
+  restore(key: string, draft: Draft): void;
+}
+
+export const useDrafts = create<DraftsState>()(
+  persist(
+    (set, get) => {
+      const update = (key: string, change: (draft: Draft) => Draft) => set({ drafts: withDraft(get().drafts, key, change(get().drafts[key] ?? EMPTY)) });
+      return {
+        drafts: {},
+        setText: (key, text) => update(key, (draft) => ({ ...draft, text })),
+        attach: (key, attachments) => update(key, (draft) => ({ ...draft, attachments: [...draft.attachments, ...attachments] })),
+        detach: (key, path) => update(key, (draft) => ({ ...draft, attachments: draft.attachments.filter((attachment) => attachment.path !== path) })),
+        clear: (key) => update(key, () => EMPTY),
+        restore: (key, draft) => update(key, () => draft),
+      };
+    },
+    {
+      name: "kosmos:drafts",
+      version: 1,
+      storage: createJSONStorage(() => delayedStorage(localStorage, SAVE_DELAY_MS)),
+      // A preview is an object URL, which dies with the window that made it.
+      partialize: (state) => ({ drafts: mapValues(state.drafts, (draft) => ({ ...draft, attachments: draft.attachments.map((attachment) => ({ ...attachment, previewUrl: null })) })) }),
+    },
+  ),
+);
+
+/** Empty drafts aren't kept, so the store holds only threads with something waiting. */
+function withDraft(drafts: Readonly<Record<string, Draft>>, key: string, draft: Draft): Record<string, Draft> {
+  const { [key]: _replaced, ...others } = drafts;
+  return draft.text === "" && draft.attachments.length === 0 ? others : { ...others, [key]: draft };
+}
+
+function mapValues<Value, Mapped>(record: Readonly<Record<string, Value>>, map: (value: Value) => Mapped): Record<string, Mapped> {
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, map(value)]));
+}
+
+/** Storage whose writes wait for a pause, and still land if the window closes first. */
+function delayedStorage(storage: Storage, delayMs: number): StateStorage {
+  const waiting = new Map<string, string>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const write = () => {
+    timer = null;
+    for (const [name, value] of waiting) storage.setItem(name, value);
+    waiting.clear();
+  };
+  window.addEventListener("pagehide", write);
+  return {
+    getItem: (name) => waiting.get(name) ?? storage.getItem(name),
+    setItem(name, value) {
+      waiting.set(name, value);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(write, delayMs);
+    },
+    removeItem(name) {
+      waiting.delete(name);
+      storage.removeItem(name);
+    },
+  };
+}
+
+export function useDraft(key: string): Draft {
+  return useDrafts((state) => state.drafts[key] ?? EMPTY);
+}

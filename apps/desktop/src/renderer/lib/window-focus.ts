@@ -3,7 +3,7 @@
  * background work (polling, rescans) only while it's looked at. Returns the unsubscribe.
  */
 export function followWindowFocus(report: (watching: boolean) => void): () => void {
-  const update = () => report(document.hasFocus() && document.visibilityState === "visible");
+  const update = () => report(isWindowWatched());
   window.addEventListener("focus", update);
   window.addEventListener("blur", update);
   document.addEventListener("visibilitychange", update);
@@ -13,4 +13,9 @@ export function followWindowFocus(report: (watching: boolean) => void): () => vo
     window.removeEventListener("blur", update);
     document.removeEventListener("visibilitychange", update);
   };
+}
+
+/** Whether someone can see the window right now. */
+export function isWindowWatched(): boolean {
+  return document.hasFocus() && document.visibilityState === "visible";
 }

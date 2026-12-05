@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AgentIdSchema } from "./agents.ts";
+import { AccessModeSchema, FollowUpSchema } from "./chat.ts";
 import { defineEvent } from "./event.ts";
 import { defineMethod } from "./method.ts";
 
@@ -49,8 +50,31 @@ export const UsageSettingsSchema = z.object({
   spotlight: AgentIdSchema.nullable(),
 });
 
+/** When a long thread left idle is compacted: as the user comes back to it, just before its cache runs out, or never. */
+export const IdleCompactionSchema = z.enum(["onReturn", "beforeCacheExpires", "off"]);
+export type IdleCompaction = z.infer<typeof IdleCompactionSchema>;
+
+export const AUTO_COMPACT_MIN_TOKENS = 100_000;
+export const AUTO_COMPACT_MAX_TOKENS = 1_000_000;
+
+/** What a new thread starts with: the last agent, model, effort, access and folder the user chose. */
+export const ChatSettingsSchema = z.object({
+  agent: AgentIdSchema,
+  access: AccessModeSchema,
+  models: z.partialRecord(AgentIdSchema, z.string()),
+  efforts: z.partialRecord(AgentIdSchema, z.string()),
+  /** The folder new threads start in, or null until one is picked. */
+  project: z.string().nullable(),
+  /** What Enter does while a turn runs; Ctrl+Enter does the other. */
+  followUp: FollowUpSchema,
+  idleCompaction: IdleCompactionSchema,
+  /** The context size at which an agent that can be told compacts on its own; null leaves it to the agent. */
+  autoCompactAt: z.number().int().min(AUTO_COMPACT_MIN_TOKENS).max(AUTO_COMPACT_MAX_TOKENS).nullable(),
+});
+export type ChatSettings = z.infer<typeof ChatSettingsSchema>;
+
 /** Everything the user can set, by section. Each section is an object of single values. */
-export const SettingsSchema = z.object({ appearance: AppearanceSchema, usage: UsageSettingsSchema });
+export const SettingsSchema = z.object({ appearance: AppearanceSchema, usage: UsageSettingsSchema, chat: ChatSettingsSchema });
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -63,11 +87,12 @@ export const DEFAULT_SETTINGS: Settings = {
     surfaces: "textured",
   },
   usage: { pickedWindows: {}, spotlight: null },
+  chat: { agent: "claude", access: "full", models: {}, efforts: {}, project: null, followUp: "steer", idleCompaction: "onReturn", autoCompactAt: null },
 };
 
 /** Any subset of any sections; whatever is left out stays as it is. */
 export const SettingsPatchSchema = z
-  .object({ appearance: AppearanceSchema.partial(), usage: UsageSettingsSchema.partial() })
+  .object({ appearance: AppearanceSchema.partial(), usage: UsageSettingsSchema.partial(), chat: ChatSettingsSchema.partial() })
   .partial();
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 

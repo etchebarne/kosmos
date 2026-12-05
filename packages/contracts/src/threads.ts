@@ -30,6 +30,8 @@ export const ThreadSummarySchema = z.object({
   updatedAt: z.number(),
   /** Finished work, shelved below the active threads. */
   settled: z.boolean(),
+  /** Where a turn is running on it right now: in Kosmos, or in another app that Kosmos can only watch. Null when none is. */
+  running: z.enum(["here", "elsewhere"]).nullable(),
 });
 export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
 

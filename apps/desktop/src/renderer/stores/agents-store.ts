@@ -1,6 +1,6 @@
 import { type AgentId, type AgentJob, type AgentJobOutput, type AgentStatus, applyJobOutput } from "@kosmos/contracts";
 import { create } from "zustand";
-import { serverClient } from "../lib/server.ts";
+import { onServerReturn, serverClient } from "../lib/server.ts";
 
 type JobAction = "install" | "update" | "signIn";
 
@@ -35,7 +35,9 @@ export const useAgents = create<AgentsState>((set, get) => ({
     client.on("agent.updated", (status) => set({ agents: upsert(get().agents, status) }));
     // Subscribed from the start, so a terminal opened late still has every byte of its job.
     client.on("agent.jobOutput", (chunk) => set({ agents: withOutput(get().agents, chunk) }));
-    set({ agents: await client.call("agents.list", {}) });
+    const read = async () => set({ agents: await client.call("agents.list", {}) });
+    onServerReturn(() => void read());
+    await read();
     await client.call("agents.refresh", {});
   },
   refresh() {

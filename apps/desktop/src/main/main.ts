@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { app, Menu } from "electron";
 import { registerIpc } from "./ipc.ts";
-import { startServer } from "./server-process.ts";
+import { createServerChoice } from "./server-choice.ts";
+import { connectServer } from "./server-process.ts";
 import { createMainWindow } from "./window.ts";
 
 // Dev builds get their own identity, so their state never touches an installed Kosmos.
@@ -13,9 +14,8 @@ async function boot(): Promise<void> {
   // where copy, paste and quit live there.
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   const mainDir = import.meta.dirname;
-  const server = await startServer(join(mainDir, "server.js"), app.getPath("userData"));
-  app.once("will-quit", () => server.stop());
-  registerIpc(server.connection);
+  const dataDir = app.getPath("userData");
+  registerIpc(await createServerChoice({ dataDir, env: process.env, local: () => connectServer(join(mainDir, "server.js"), dataDir) }));
   createMainWindow(join(mainDir, ".."));
 }
 

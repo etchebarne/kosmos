@@ -1,6 +1,6 @@
 import type { Appearance, ColorScheme, Corners, InterfaceFont, Surfaces, ThemeColors } from "@kosmos/contracts";
 import { ChevronDown, Monitor, Moon, Sun } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/class-names";
 import { resolveMode } from "../../lib/appearance.ts";
 import { neutralScale, type ThemeMode, themePalette } from "../../lib/palette.ts";
@@ -8,6 +8,7 @@ import { sameColors, THEME_PRESETS, type ThemePreset } from "../../lib/theme-pre
 import { useSettings } from "../../stores/settings-store.ts";
 import { Choice, ChoiceGroup, SegmentedChoices, segmentClass } from "./ChoiceGroup.tsx";
 import { ColorField } from "./ColorField.tsx";
+import { Field } from "./Field.tsx";
 
 const SCHEMES: readonly { readonly id: ColorScheme; readonly label: string; readonly icon: typeof Sun }[] = [
   { id: "system", label: "System", icon: Monitor },
@@ -193,25 +194,6 @@ function ColorsEditor({ appearance, onChange }: ColorsEditorProps) {
         </button>
       </div>
     </Field>
-  );
-}
-
-interface FieldProps {
-  readonly label: string;
-  /** A control beside the heading, such as which variant the field edits. */
-  readonly aside?: ReactNode;
-  readonly children: ReactNode;
-}
-
-function Field({ label, aside, children }: FieldProps) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-end justify-between gap-4">
-        <h3 className="text-sm font-medium">{label}</h3>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 

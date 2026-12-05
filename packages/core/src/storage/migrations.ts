@@ -29,6 +29,20 @@ export const migrations: readonly string[] = [
     settled INTEGER NOT NULL CHECK (settled IN (0, 1)),
     changed_at INTEGER NOT NULL
   ) STRICT`,
+  // Folders the user added to start threads in.
+  `CREATE TABLE projects (
+    path TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    added_at INTEGER NOT NULL
+  ) STRICT`,
+  // Threads with a turn running or messages queued, so a server that stops mid-work leaves a trace.
+  // `cut_at` is set on a turn found still running at the next start; `waiting` is a JSON array.
+  `CREATE TABLE turn_journal (
+    thread_id TEXT PRIMARY KEY,
+    running INTEGER NOT NULL CHECK (running IN (0, 1)),
+    cut_at INTEGER,
+    waiting TEXT NOT NULL
+  ) STRICT`,
 ];
 
 /** Brings the database up to the latest version. Each migration commits on its own, or not at all. */

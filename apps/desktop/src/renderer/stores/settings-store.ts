@@ -1,6 +1,6 @@
 import { applySettingsPatch, type Settings, type SettingsPatch } from "@kosmos/contracts";
 import { create } from "zustand";
-import { serverClient } from "../lib/server.ts";
+import { onServerReturn, serverClient } from "../lib/server.ts";
 
 /** Changes made within this window go to the server as one: a color drag is dozens of them. */
 const SAVE_DELAY_MS = 150;
@@ -22,7 +22,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
     const client = await serverClient();
     // A change of ours still on its way would be undone by an older broadcast; it wins until it lands.
     client.on("settings.changed", (settings) => set({ settings: applySettingsPatch(settings, pending) }));
-    set({ settings: applySettingsPatch(await client.call("settings.get", {}), pending) });
+    const read = async () => set({ settings: applySettingsPatch(await client.call("settings.get", {}), pending) });
+    onServerReturn(() => void read());
+    await read();
   },
   update(patch) {
     const current = get().settings;

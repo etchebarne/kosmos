@@ -17,10 +17,22 @@ export interface ThreadSourceContext {
   readonly cache: TranscriptCache;
 }
 
+/** A thread another program is running a turn on right now. */
+export interface RunningThread {
+  readonly nativeId: string;
+  /** Changes whenever the thread's stored history does, so it's read again only when there's more to read. */
+  readonly revision: string;
+}
+
 /** Lists one agent's threads from its own store; an agent never used here lists none. */
 export interface ThreadSource {
   readonly agent: AgentId;
   list(context: ThreadSourceContext): Promise<NativeThread[]>;
+  /**
+   * The threads with a turn running outside this process, as far as the agent's store tells.
+   * Absent where it doesn't tell.
+   */
+  running?(env: Environment): Promise<RunningThread[]>;
 }
 
 const MAX_TITLE_LENGTH = 100;

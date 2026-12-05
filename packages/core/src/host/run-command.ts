@@ -11,6 +11,8 @@ export interface CommandOutput {
 export interface RunOptions {
   readonly env: Environment;
   readonly timeoutMs: number;
+  /** Where to run it; Kosmos' own working directory when left out. */
+  readonly cwd?: string;
 }
 
 const MAX_OUTPUT_BYTES = 256 * 1024;
@@ -22,7 +24,7 @@ export function runCommand(
   options: RunOptions,
 ): Promise<CommandOutput> {
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { env: options.env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(executable, args, { env: options.env, cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"] });
     const stdout = collect(child.stdout);
     const stderr = collect(child.stderr);
     let timedOut = false;

@@ -1,12 +1,14 @@
 import type { AgentId } from "@kosmos/contracts";
-import { Bot, type LucideIcon, Palette } from "lucide-react";
+import { Bot, type LucideIcon, MessagesSquare, Palette, Server } from "lucide-react";
 import type { ComponentType } from "react";
 import { AgentShelf } from "../agents/AgentShelf.tsx";
+import { ServerSettings } from "../server/ServerSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
+import { ChatSettings } from "./ChatSettings.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs.tsx";
 
-export type SettingsSectionId = "appearance" | "agents";
+export type SettingsSectionId = "appearance" | "chat" | "agents" | "server";
 
 interface SettingsSection {
   readonly id: SettingsSectionId;
@@ -31,12 +33,26 @@ const SECTIONS: readonly SettingsSection[] = [
     content: AppearanceSettings,
   },
   {
+    id: "chat",
+    label: "Chat",
+    icon: MessagesSquare,
+    description: "How conversations with agents behave.",
+    content: ChatSettings,
+  },
+  {
     id: "agents",
     label: "Agents",
     icon: Bot,
     description: "Install, sign in to and update the coding agents Kosmos runs.",
     // Five across: the dialog's pane fits them, where the shelf's default minimum would wrap the last one.
     content: ({ onOpenJob }) => <AgentShelf className="grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]" onOpenJob={onOpenJob} />,
+  },
+  {
+    id: "server",
+    label: "Server",
+    icon: Server,
+    description: "Where Kosmos keeps your threads and runs your agents.",
+    content: ServerSettings,
   },
 ];
 

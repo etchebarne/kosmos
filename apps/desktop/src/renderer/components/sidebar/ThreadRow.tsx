@@ -2,6 +2,8 @@ import type { ThreadSummary } from "@kosmos/contracts";
 import { CircleCheck, Undo2 } from "lucide-react";
 import { cn } from "@/lib/class-names";
 import { useAgentName } from "../../stores/agents-store.ts";
+import { useChats } from "../../stores/chat-store.ts";
+import { Spinner } from "../ui/spinner.tsx";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.tsx";
 import { formatAge } from "./thread-presentation.ts";
@@ -32,7 +34,7 @@ export function ThreadCard({ thread, selected, now, onSelect, onToggleSettled }:
         <span className="flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
           <AgentLogo agentId={thread.agent} size={13} label={agentName} />
           <span className="min-w-0 truncate">{thread.project?.name ?? "No project"}</span>
-          <span className={cn(AGE, "ml-auto")}>{formatAge(thread.updatedAt, now)}</span>
+          <span className={cn(AGE, "ml-auto flex items-center")}><ThreadActivity thread={thread} age={formatAge(thread.updatedAt, now)} /></span>
         </span>
         <span className="mt-1 block truncate text-sm font-medium text-foreground">{thread.title}</span>
       </button>
@@ -42,6 +44,16 @@ export function ThreadCard({ thread, selected, now, onSelect, onToggleSettled }:
       </button>
     </li>
   );
+}
+
+/** A spinner while a turn runs on the thread, here or in another app; a mark when it waits on the user; else its age. */
+function ThreadActivity({ thread, age }: { readonly thread: ThreadSummary; readonly age: string }) {
+  const state = useChats((chats) => chats.chats[thread.id]?.state);
+  if (state && state.requests.length > 0) return <span role="img" aria-label="Waiting for you" className="size-2 rounded-full bg-warning" />;
+  // The open conversation knows first; the list says it for threads this window never opened.
+  if (state?.status === "running" || thread.running === "here") return <Spinner label="Working" className="size-3" />;
+  if (thread.running === "elsewhere") return <Spinner label="Working in another app" className="size-3" />;
+  return age;
 }
 
 /** A settled thread: one line, its agent dimmed until hovered. */

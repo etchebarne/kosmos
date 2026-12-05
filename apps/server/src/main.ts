@@ -1,15 +1,20 @@
-import { methods, type ServerReady } from "@kosmos/contracts";
-import { createKosmos } from "@kosmos/core";
+import { methods } from "@kosmos/contracts";
+import { createKosmos, type Kosmos } from "@kosmos/core";
 import { createRouter, encodeEvent } from "@kosmos/rpc";
 import packageJson from "../package.json" with { type: "json" };
-import { readConfig } from "./config.ts";
+import { accessTokenPath } from "./access-token.ts";
+import { isExposed, readConfig, type ServerConfig } from "./config.ts";
 import { createHandlers } from "./handlers.ts";
-import { boundPort, broadcast, listen } from "./websocket-server.ts";
+import { forgetRuntime, recordedServer, recordRuntime } from "./runtime-record.ts";
+import type { WebSocketServer } from "ws";
+import { boundPort, broadcast, disconnectAll, listen } from "./websocket-server.ts";
 
 async function main(): Promise<void> {
   const config = readConfig(process.env);
   // Agents inherit this environment; the token must not travel with it.
   delete process.env["KOSMOS_SERVER_TOKEN"];
+  // One server per data directory: a second would run the same threads against the same database.
+  if (recordedServer(config.dataDir)) return;
   const kosmos = createKosmos({
     version: packageJson.version,
     startedAt: new Date(),
@@ -17,19 +22,38 @@ async function main(): Promise<void> {
     env: process.env,
   });
   const server = await listen(config, createRouter(methods, createHandlers(kosmos)));
-  kosmos.onEvent((event) => broadcast(server, encodeEvent(event.name, event.payload)));
-  announceReady({ type: "ready", port: boundPort(server) });
-  const stop = () =>
+  const stop = () => {
+    forgetRuntime(config.dataDir);
+    disconnectAll(server);
     server.close(() => {
       kosmos.close();
       process.exit(0);
     });
+  };
+  if (!config.standing) leaveWhenUnattended(kosmos, server, stop);
+  kosmos.onEvent((event) => broadcast(server, encodeEvent(event.name, event.payload)));
   stopOn(["SIGINT", "SIGTERM"], stop);
-  if (config.exitWithStdin) process.stdin.once("end", stop).resume();
+  recordRuntime(config.dataDir, { pid: process.pid, port: boundPort(server), token: config.token, build: config.build });
+  if (config.standing) announce(config, boundPort(server));
 }
 
-function announceReady(ready: ServerReady): void {
-  process.stdout.write(`${JSON.stringify(ready)}\n`);
+/** A server the desktop app started goes once no window is attached and nothing runs. */
+function leaveWhenUnattended(kosmos: Kosmos, server: WebSocketServer, leave: () => void): void {
+  const lifetime = kosmos.lifetime({ attached: () => server.clients.size, leave });
+  server.on("connection", (socket) => {
+    lifetime.consider();
+    socket.once("close", lifetime.consider);
+  });
+  lifetime.consider();
+}
+
+/** Says where devices connect. The token itself stays out of the output, which ends up in logs. */
+function announce(config: ServerConfig, port: number): void {
+  console.log(`Kosmos server listening on ${config.tls ? "wss" : "ws"}://${config.host}:${port}`);
+  console.log(`Devices connect with the token in KOSMOS_SERVER_TOKEN, or else in ${accessTokenPath(config.dataDir)}`);
+  if (isExposed(config) && !config.tls) {
+    console.warn("No TLS certificate is set: the token and every conversation cross the network unencrypted. Only do this inside a private network such as a VPN.");
+  }
 }
 
 function stopOn(signals: NodeJS.Signals[], stop: () => void): void {

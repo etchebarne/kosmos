@@ -4,7 +4,7 @@ import type { Handlers } from "@kosmos/rpc";
 
 /** Thin translation from wire methods to core calls; no logic belongs here. */
 export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
-  const { agents, onboarding, settings, threads, usage } = kosmos;
+  const { agents, branches, chat, onboarding, projects, settings, threads, usage } = kosmos;
   return {
     "server.info": () => kosmos.serverInfo(),
     "agents.list": () => agents.list(),
@@ -25,5 +25,22 @@ export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
     "threads.get": () => threads.snapshot(),
     "threads.refresh": () => (threads.refresh(), {}),
     "threads.settle": ({ id, settled }) => (threads.settle(id, settled), {}),
+    "chat.options": ({ agentId }) => chat.options(agentId),
+    "chat.commands": async ({ agentId, cwd }) => ({ commands: await chat.commands(agentId, cwd) }),
+    "chat.open": ({ threadId }) => chat.open(threadId),
+    "chat.start": (thread) => chat.start(thread),
+    "chat.send": async ({ threadId, followUp, compactFirst, ...message }) => (await chat.send(threadId, message, followUp, compactFirst), {}),
+    "chat.interrupt": async ({ threadId }) => (await chat.interrupt(threadId), {}),
+    "chat.respond": ({ threadId, requestId, response }) => (chat.respond(threadId, requestId, response), {}),
+    "chat.unqueue": ({ threadId, messageId }) => (chat.unqueue(threadId, messageId), {}),
+    "chat.sendNow": async ({ threadId, messageId }) => (await chat.sendNow(threadId, messageId), {}),
+    "chat.resume": ({ threadId }) => (chat.resume(threadId), {}),
+    "attachments.save": ({ name, mediaType, data }) => kosmos.saveAttachment(name, mediaType, data),
+    "projects.list": () => projects.list(),
+    "projects.add": ({ path }) => projects.add(path),
+    "projects.remove": ({ path }) => (projects.remove(path), {}),
+    "folders.list": ({ path }) => kosmos.folders(path),
+    "branches.list": ({ cwd }) => branches.list(cwd),
+    "branches.switch": ({ cwd, branch }) => branches.switch(cwd, branch),
   };
 }

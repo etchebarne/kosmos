@@ -1,6 +1,6 @@
 import type { ThreadsSnapshot } from "@kosmos/contracts";
 import { create } from "zustand";
-import { serverClient } from "../lib/server.ts";
+import { onServerReturn, serverClient } from "../lib/server.ts";
 import { followWindowFocus } from "../lib/window-focus.ts";
 
 interface ThreadsState {
@@ -10,7 +10,8 @@ interface ThreadsState {
   readonly selectedId: string | null;
   /** Subscribes once; coming back to the window picks up threads started elsewhere meanwhile. */
   load(): Promise<void>;
-  select(threadId: string): void;
+  /** Null opens the new-thread view. */
+  select(threadId: string | null): void;
   /** Moves the thread at once; the server's answer confirms it, or a reload puts it back. */
   settle(threadId: string, settled: boolean): void;
 }
@@ -24,8 +25,10 @@ export const useThreads = create<ThreadsState>((set, get) => ({
   load() {
     loading ??= (async () => {
       const client = await serverClient();
+      const read = async () => set({ snapshot: await client.call("threads.get", {}), loaded: true });
       client.on("threads.changed", (snapshot) => set({ snapshot, loaded: true }));
-      set({ snapshot: await client.call("threads.get", {}), loaded: true });
+      onServerReturn(() => void read());
+      await read();
       followWindowFocus((watching) => {
         if (watching) void client.call("threads.refresh", {});
       });
