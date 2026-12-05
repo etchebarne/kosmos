@@ -12,7 +12,7 @@ import { ACCESS_MODES } from "./composer-selection.ts";
 export function ComposerMenu({ label, trigger, children, disabled }: { readonly label: string; readonly trigger: ReactNode; readonly children: ReactNode; readonly disabled?: boolean }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm" aria-label={label} title={label} disabled={disabled} className="min-w-0 px-2 text-muted-foreground" />}>
+      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm" aria-label={label} title={label} disabled={disabled} className="min-w-0 shrink px-2 text-muted-foreground" />}>
         {trigger}
         <ChevronDown className="size-3 shrink-0 opacity-60" />
       </DropdownMenuTrigger>

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { listFolders } from "../src/projects/folder-listing.ts";
+import { listFolders } from "../src/workspaces/folder-listing.ts";
 
 let root: string;
 beforeAll(async () => {

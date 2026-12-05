@@ -45,15 +45,6 @@
   /* The dimming behind a modal. */
   --backdrop: var(--black-a2);
 
-  --sidebar: var(--neutral-2);
-  --sidebar-foreground: var(--neutral-11);
-  --sidebar-primary: var(--neutral-12);
-  --sidebar-primary-foreground: var(--neutral-1);
-  --sidebar-accent: var(--neutral-a4);
-  --sidebar-accent-foreground: var(--neutral-12);
-  --sidebar-border: var(--neutral-a5);
-  --sidebar-ring: var(--neutral-8);
-
   --chart-1: var(--neutral-11);
   --chart-2: var(--success-9);
   --chart-3: var(--warning-9);
@@ -66,5 +57,4 @@
   --background: var(--neutral-1);
   --card: var(--neutral-2);
   --popover: var(--neutral-3);
-  --sidebar: var(--neutral-1);
 }

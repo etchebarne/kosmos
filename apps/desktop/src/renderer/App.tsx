@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HomeScreen } from "./components/home/HomeScreen.tsx";
+import { WorkspaceScreen } from "./components/workspace/WorkspaceScreen.tsx";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen.tsx";
 import { WelcomeScreen } from "./components/onboarding/WelcomeScreen.tsx";
 import { ServerUnreachableScreen } from "./components/server/ServerUnreachableScreen.tsx";
@@ -22,7 +22,7 @@ export function App() {
   }, []);
 
   if (completed === null) return waited ? <ServerUnreachableScreen /> : null;
-  if (completed) return <HomeScreen />;
+  if (completed) return <WorkspaceScreen />;
   if (!welcomed) return <WelcomeScreen onContinue={() => setWelcomed(true)} />;
   return <OnboardingScreen />;
 }

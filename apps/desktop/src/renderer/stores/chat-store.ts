@@ -27,12 +27,13 @@ interface ChatState {
   readonly chats: Readonly<Record<string, ChatSnapshot>>;
   /** Why a thread couldn't be opened or a message couldn't be sent, by thread id. */
   readonly errors: Readonly<Partial<Record<string, string>>>;
-  /** The first message of a thread whose session is still starting. */
-  readonly starting: NewThread | null;
-  readonly startError: string | null;
+  /** The first message of each thread whose session is still starting, by the key of the draft it came from. */
+  readonly starting: Readonly<Partial<Record<string, NewThread>>>;
+  /** Why a thread couldn't start, by the key of its draft. */
+  readonly startErrors: Readonly<Partial<Record<string, string>>>;
   open(threadId: string): void;
-  /** Resolves with the new thread's id, or null when it couldn't start. */
-  start(thread: NewThread): Promise<string | null>;
+  /** Resolves with the new thread's id, or null when it couldn't start. `key` names the draft it came from. */
+  start(key: string, thread: NewThread): Promise<string | null>;
   /**
    * Resolves false when the message couldn't be sent; the reason is in `errors`. `followUp` is
    * what it does to a running turn; `compactFirst` compacts an idle thread ahead of it.
@@ -88,8 +89,8 @@ export const useChats = create<ChatState>((set, get) => {
   return {
     chats: {},
     errors: {},
-    starting: null,
-    startError: null,
+    starting: {},
+    startErrors: {},
     open(threadId) {
       if (get().chats[threadId]) return;
       void (async () => {
@@ -101,18 +102,19 @@ export const useChats = create<ChatState>((set, get) => {
         }
       })();
     },
-    async start(thread) {
-      set({ starting: thread, startError: null });
+    async start(key, thread) {
+      set({ starting: { ...get().starting, [key]: thread }, startErrors: { ...get().startErrors, [key]: undefined } });
       try {
         await subscribe();
         const client = await serverClient();
         const { threadId } = await client.call("chat.start", { ...thread, attachments: [...thread.attachments] });
         adopt(await client.call("chat.open", { threadId }));
-        set({ starting: null });
         return threadId;
       } catch (error) {
-        set({ starting: null, startError: messageOf(error) });
+        set({ startErrors: { ...get().startErrors, [key]: messageOf(error) } });
         return null;
+      } finally {
+        set({ starting: { ...get().starting, [key]: undefined } });
       }
     },
     async send(threadId, message, followUp, compactFirst) {

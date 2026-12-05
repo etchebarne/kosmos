@@ -37,8 +37,8 @@ export interface ThreadIndexOptions {
   readonly env: Environment;
   readonly sources: readonly ThreadSource[];
   readonly emit: (event: ServerEvent) => void;
-  /** The project the user added that holds a directory, which wins over the checkout it's in. */
-  readonly addedProject?: (cwd: string) => ThreadProject | null;
+  /** The workspace folder that holds a directory, which wins over the checkout it's in. */
+  readonly workspaceFolder?: (cwd: string) => ThreadProject | null;
   /** Where a turn is running on a thread right now, if one is. */
   readonly running?: (threadId: string) => ThreadSummary["running"];
   readonly now?: () => number;
@@ -69,7 +69,7 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
     lastScanAt = now();
     // Fresh each scan: a folder that became a repository should move into its project.
     const checkout = createProjectResolver();
-    const project = async (cwd: string) => options.addedProject?.(cwd) ?? (await checkout(cwd));
+    const project = async (cwd: string) => options.workspaceFolder?.(cwd) ?? (await checkout(cwd));
     const found = await Promise.all(
       options.sources.map(async (source) => {
         const native = await source.list({ env: options.env, cache }).catch(() => []);
@@ -108,7 +108,7 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
     },
     track({ agent, nativeId, cwd, title, at }) {
       const id = `${agent}:${nativeId}`;
-      const project = options.addedProject?.(cwd) ?? null;
+      const project = options.workspaceFolder?.(cwd) ?? null;
       tracked.set(id, { id, agent, nativeId, title, cwd, branch: null, project, createdAt: at, updatedAt: at });
       publish();
     },

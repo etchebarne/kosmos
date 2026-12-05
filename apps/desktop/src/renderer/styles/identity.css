@@ -1,0 +1,43 @@
+/*
+ * Identity: a hue that tells one thing from another, such as a workspace's monogram, chosen by
+ * `identity-1` … `identity-8`. Each sets a wash to sit on and an ink to write in, from the palette.
+ */
+@utility identity-1 {
+  background-color: var(--identity-1-wash);
+  color: var(--identity-1-ink);
+}
+
+@utility identity-2 {
+  background-color: var(--identity-2-wash);
+  color: var(--identity-2-ink);
+}
+
+@utility identity-3 {
+  background-color: var(--identity-3-wash);
+  color: var(--identity-3-ink);
+}
+
+@utility identity-4 {
+  background-color: var(--identity-4-wash);
+  color: var(--identity-4-ink);
+}
+
+@utility identity-5 {
+  background-color: var(--identity-5-wash);
+  color: var(--identity-5-ink);
+}
+
+@utility identity-6 {
+  background-color: var(--identity-6-wash);
+  color: var(--identity-6-ink);
+}
+
+@utility identity-7 {
+  background-color: var(--identity-7-wash);
+  color: var(--identity-7-ink);
+}
+
+@utility identity-8 {
+  background-color: var(--identity-8-wash);
+  color: var(--identity-8-ink);
+}

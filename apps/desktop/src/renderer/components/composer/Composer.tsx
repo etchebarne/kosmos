@@ -18,6 +18,7 @@ import { followUpFor, type PrimaryAction, primaryAction } from "./primary-action
 import { usePromptHistory } from "./prompt-history.ts";
 import { SlashMenu, useSlashMenu } from "./SlashMenu.tsx";
 import { useTypeToFocus } from "./type-to-focus.ts";
+import { usePaneFocused } from "../workspace/pane-focus.ts";
 
 /** An agent's question the composer is answering instead of sending a message. */
 export interface ComposerAnswer {
@@ -91,8 +92,9 @@ export function Composer(props: ComposerProps) {
   const offered = useSlashCommands((state) => (cwd === null ? undefined : state.commands[commandsKey(agentId, cwd)])) ?? NO_COMMANDS;
   useEffect(() => useChatOptions.getState().load(agentId), [agentId]);
   useEffect(() => void (cwd !== null && useSlashCommands.getState().load(agentId, cwd)), [agentId, cwd]);
-  // Whatever thread is opened, typing goes to it.
-  useEffect(() => input.current?.focus(), [draftKey]);
+  const focused = usePaneFocused();
+  // Whatever thread is opened, or whichever pane is turned to, typing goes to it.
+  useEffect(() => void (focused && input.current?.focus()), [draftKey, focused]);
 
   const setText = (text: string) => useDrafts.getState().setText(draftKey, text);
   const attach = useCallback((attachments: Promise<DraftAttachment[]>) => void attachments.then((added) => useDrafts.getState().attach(draftKey, added)), [draftKey]);
@@ -115,7 +117,7 @@ export function Composer(props: ComposerProps) {
     },
     [draftKey, takeClipboard],
   );
-  useTypeToFocus(input, pasteUnfocused);
+  useTypeToFocus(input, pasteUnfocused, focused);
   // A compaction takes the whole thread and nothing else, so it isn't offered to a message with files on it.
   const commands = useMemo(() => (draft.attachments.length > 0 ? offered.filter((command) => command.name !== "compact") : offered), [offered, draft.attachments.length]);
   const slashMenu = useSlashMenu({ input, commands, text: draft.text, setText });
@@ -198,7 +200,8 @@ export function Composer(props: ComposerProps) {
           aria-label="Message"
           className="max-h-52 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-sm leading-relaxed outline-none [field-sizing:content] placeholder:text-faint-foreground"
         />
-        <div className="flex items-center gap-0.5 p-2">
+        {/* In a narrow pane the menus give way, their labels truncating, and the send button stays. */}
+        <div className="flex min-w-0 items-center gap-0.5 p-2">
           <input ref={filePicker} type="file" multiple hidden onChange={(event) => (attach(intakeFiles([...(event.target.files ?? [])])), (event.target.value = ""))} />
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" title="Attach files" onClick={() => filePicker.current?.click()} className="text-muted-foreground">
             <Paperclip />
@@ -206,7 +209,7 @@ export function Composer(props: ComposerProps) {
           <ModelMenu agentId={agentId} canChangeAgent={canChangeAgent} options={options} model={model} />
           <EffortMenu agentId={agentId} model={model} effort={selection.effort} />
           <AccessMenu access={selection.access} offered={options?.accessModes ?? [selection.access]} />
-          <span className="ml-auto flex items-center gap-2 pl-2">
+          <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
             {compactOffer !== null && action === "send" && <CompactFirstToggle tokens={compactOffer} keep={keepHistory} onToggle={() => setKeepHistory(!keepHistory)} />}
             <ContextMeter usage={usage} />
             <Button type="submit" variant={variant} size="icon-sm" aria-label={title} title={tooltip} aria-disabled={!enabled} className="rounded-full">

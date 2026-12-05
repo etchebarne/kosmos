@@ -4,7 +4,7 @@ import type { Handlers } from "@kosmos/rpc";
 
 /** Thin translation from wire methods to core calls; no logic belongs here. */
 export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
-  const { agents, branches, chat, onboarding, projects, settings, threads, usage } = kosmos;
+  const { agents, branches, chat, onboarding, settings, threads, usage, workspaces } = kosmos;
   return {
     "server.info": () => kosmos.serverInfo(),
     "agents.list": () => agents.list(),
@@ -36,9 +36,9 @@ export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
     "chat.sendNow": async ({ threadId, messageId }) => (await chat.sendNow(threadId, messageId), {}),
     "chat.resume": ({ threadId }) => (chat.resume(threadId), {}),
     "attachments.save": ({ name, mediaType, data }) => kosmos.saveAttachment(name, mediaType, data),
-    "projects.list": () => projects.list(),
-    "projects.add": ({ path }) => projects.add(path),
-    "projects.remove": ({ path }) => (projects.remove(path), {}),
+    "workspaces.get": () => workspaces.snapshot(),
+    "workspaces.open": ({ path }) => workspaces.open(path),
+    "workspaces.change": ({ change }) => (workspaces.change(change), {}),
     "folders.list": ({ path }) => kosmos.folders(path),
     "branches.list": ({ cwd }) => branches.list(cwd),
     "branches.switch": ({ cwd, branch }) => branches.switch(cwd, branch),

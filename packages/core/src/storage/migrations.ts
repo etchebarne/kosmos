@@ -43,6 +43,17 @@ export const migrations: readonly string[] = [
     cut_at INTEGER,
     waiting TEXT NOT NULL
   ) STRICT`,
+  // Projects became workspaces: a folder with tabs, in the order of the window's workspace tabs.
+  // `layout` is the JSON of its panes and tabs, null until it's first laid out.
+  `CREATE TABLE workspaces (
+    path TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    layout TEXT
+  ) STRICT;
+  INSERT INTO workspaces (path, name, position, layout)
+    SELECT path, name, row_number() OVER (ORDER BY added_at DESC, path) - 1, NULL FROM projects;
+  DROP TABLE projects`,
 ];
 
 /** Brings the database up to the latest version. Each migration commits on its own, or not at all. */

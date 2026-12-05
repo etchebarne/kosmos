@@ -7,7 +7,8 @@ import { followUpFor, primaryAction } from "../src/renderer/components/composer/
 import { commandWordEnd, matchCommands, slashQuery } from "../src/renderer/components/composer/slash-commands.ts";
 import { countChanges, diffLines } from "../src/renderer/components/chat/diff-lines.ts";
 import { offeredAccess, resolveSelection } from "../src/renderer/components/composer/composer-selection.ts";
-import { suggestedProjects } from "../src/renderer/components/composer/project-suggestions.ts";
+import { suggestedFolders } from "../src/renderer/components/workspace/folder-suggestions.ts";
+import { identityHue, monogram } from "../src/renderer/components/workspace/workspace-identity.ts";
 import { cn } from "../src/renderer/lib/class-names.ts";
 
 const tool = (id: string, parentId: string | null): ToolItem => ({ kind: "tool", id, createdAt: 0, tool: "command", name: "Bash", title: id, status: "completed", input: null, output: null, diffs: [], exitCode: null, parentId });
@@ -195,10 +196,10 @@ describe("the composer's selection", () => {
   });
 });
 
-test("folders from threads are suggested once each, unless already added", () => {
+test("folders from threads are suggested once each, unless already open", () => {
   const a = { path: "/a", name: "a" };
   const b = { path: "/b", name: "b" };
-  expect(suggestedProjects([a, null, b, a], [{ ...b, addedAt: 0 }])).toEqual([a]);
+  expect(suggestedFolders([a, null, b, a], [b])).toEqual([a]);
 });
 
 test("a type-scale size doesn't knock out the text color beside it", () => {
@@ -249,5 +250,16 @@ describe("compacting on return", () => {
     expect(idleCompactionOffer({ ...cold, queued: [{ id: "q", text: "next", attachments: [] }] }, "onReturn", 5_000)).toBeNull();
     expect(idleCompactionOffer(cold, "beforeCacheExpires", 5_000)).toBeNull();
     expect(idleCompactionOffer(cold, "off", 5_000)).toBeNull();
+  });
+});
+
+describe("workspace identity", () => {
+  test("a folder's monogram takes its words' initials, or a word's first letter and next consonant", () => {
+    expect(["project-cube", "TermoCrom", "kosmos", "amekz_landing", "x", "", "ö-dir", "2024 notes"].map(monogram)).toEqual(["PC", "TC", "KS", "AL", "X", "?", "ÖD", "2N"]);
+  });
+
+  test("a folder keeps its hue", () => {
+    expect(identityHue("/home/a/kosmos")).toBe(identityHue("/home/a/kosmos"));
+    expect(new Set(["/a", "/b", "/c", "/d", "/e", "/f"].map(identityHue)).size).toBeGreaterThan(1);
   });
 });

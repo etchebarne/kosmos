@@ -20,6 +20,22 @@
 @import "@radix-ui/colors/red-alpha.css";
 @import "@radix-ui/colors/red-dark.css";
 @import "@radix-ui/colors/red-dark-alpha.css";
+@import "@radix-ui/colors/orange.css";
+@import "@radix-ui/colors/orange-dark.css";
+@import "@radix-ui/colors/purple.css";
+@import "@radix-ui/colors/purple-dark.css";
+@import "@radix-ui/colors/blue.css";
+@import "@radix-ui/colors/blue-dark.css";
+@import "@radix-ui/colors/teal.css";
+@import "@radix-ui/colors/teal-dark.css";
+@import "@radix-ui/colors/grass.css";
+@import "@radix-ui/colors/grass-dark.css";
+@import "@radix-ui/colors/pink.css";
+@import "@radix-ui/colors/pink-dark.css";
+@import "@radix-ui/colors/indigo.css";
+@import "@radix-ui/colors/indigo-dark.css";
+@import "@radix-ui/colors/gold.css";
+@import "@radix-ui/colors/gold-dark.css";
 @import "@radix-ui/colors/black-alpha.css";
 @import "@radix-ui/colors/white-alpha.css";
 
@@ -126,4 +142,22 @@
   --danger-a10: var(--red-a10);
   --danger-a11: var(--red-a11);
   --danger-a12: var(--red-a12);
+
+  /* Identity hues: tell things apart at a glance, such as workspaces by their monogram. A wash to sit on, ink to write in. */
+  --identity-1-wash: var(--orange-4);
+  --identity-1-ink: var(--orange-11);
+  --identity-2-wash: var(--purple-4);
+  --identity-2-ink: var(--purple-11);
+  --identity-3-wash: var(--blue-4);
+  --identity-3-ink: var(--blue-11);
+  --identity-4-wash: var(--teal-4);
+  --identity-4-ink: var(--teal-11);
+  --identity-5-wash: var(--grass-4);
+  --identity-5-ink: var(--grass-11);
+  --identity-6-wash: var(--pink-4);
+  --identity-6-ink: var(--pink-11);
+  --identity-7-wash: var(--indigo-4);
+  --identity-7-ink: var(--indigo-11);
+  --identity-8-wash: var(--gold-4);
+  --identity-8-ink: var(--gold-11);
 }

@@ -1,9 +1,5 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { applyChatChange, type ChatChanged, type ChatItem, type ChatSnapshot, IDLE_CHAT_STATE, type IdleCompaction, type ServerEvent, type TurnSelection } from "@kosmos/contracts";
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { AgentAdapter, SessionSink, StoredConversation, TurnInput, TurnOutcome } from "../src/chat/agent-session.ts";
 import { promptParts, splitAttachmentLines } from "../src/chat/attachment-prompt.ts";
 import { safeExtension } from "../src/chat/attachment-store.ts";
@@ -15,8 +11,6 @@ import { describeClaudeTool, todoEntries } from "../src/chat/claude/claude-tools
 import { throughLastCompaction } from "../src/chat/claude/claude-compacted-history.ts";
 import { createClaudeTranscript } from "../src/chat/claude/claude-transcript.ts";
 import { collectConversation, collectItems } from "../src/chat/collected-items.ts";
-import { createProjectService, innermostProject } from "../src/projects/project-service.ts";
-import { migrate } from "../src/storage/migrations.ts";
 
 const SELECTION: TurnSelection = { model: null, effort: null, access: "full" };
 const assistant = (id: string, text: string, streaming = false): ChatItem => ({ kind: "assistant", id, createdAt: 1, text, streaming });
@@ -598,38 +592,6 @@ describe("attachments", () => {
     expect(safeExtension("Shot 1.PNG")).toBe(".png");
     expect(safeExtension("../../etc/passwd")).toBe("");
     expect(safeExtension("archive.tar.gz/../x")).toBe("");
-  });
-});
-
-describe("projects", () => {
-  let directory: string;
-  beforeAll(async () => void (directory = await mkdtemp(join(tmpdir(), "kosmos-projects-"))));
-  afterAll(() => rm(directory, { recursive: true, force: true }));
-
-  test("a folder is added once, listed, and forgotten; a missing one is refused", async () => {
-    const db = new DatabaseSync(":memory:");
-    migrate(db);
-    const events: ServerEvent[] = [];
-    const projects = createProjectService({ db, emit: (event) => events.push(event), now: () => 7 });
-    const added = await projects.add(`${directory}/`);
-    expect(added).toEqual({ path: directory, name: directory.split("/").at(-1), addedAt: 7 });
-    await projects.add(directory);
-    expect(projects.list()).toHaveLength(1);
-    await expect(projects.add(join(directory, "missing"))).rejects.toThrow("isn't a folder");
-    expect(projects.containing(join(directory, "src"))).toEqual({ path: directory, name: added.name });
-    projects.remove(directory);
-    expect(projects.list()).toEqual([]);
-    expect(events.at(-1)).toEqual({ name: "projects.changed", payload: [] });
-  });
-
-  test("the innermost project holds a folder, and a sibling with a shared prefix doesn't", () => {
-    const projects = [
-      { path: "/work", name: "work", addedAt: 0 },
-      { path: "/work/app", name: "app", addedAt: 0 },
-    ];
-    expect(innermostProject(projects, "/work/app/src")?.name).toBe("app");
-    expect(innermostProject(projects, "/work/application")?.name).toBe("work");
-    expect(innermostProject(projects, "/workshop")).toBeNull();
   });
 });
 

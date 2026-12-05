@@ -57,14 +57,12 @@ export type IdleCompaction = z.infer<typeof IdleCompactionSchema>;
 export const AUTO_COMPACT_MIN_TOKENS = 100_000;
 export const AUTO_COMPACT_MAX_TOKENS = 1_000_000;
 
-/** What a new thread starts with: the last agent, model, effort, access and folder the user chose. */
+/** What a new thread starts with: the last agent, model, effort and access the user chose. */
 export const ChatSettingsSchema = z.object({
   agent: AgentIdSchema,
   access: AccessModeSchema,
   models: z.partialRecord(AgentIdSchema, z.string()),
   efforts: z.partialRecord(AgentIdSchema, z.string()),
-  /** The folder new threads start in, or null until one is picked. */
-  project: z.string().nullable(),
   /** What Enter does while a turn runs; Ctrl+Enter does the other. */
   followUp: FollowUpSchema,
   idleCompaction: IdleCompactionSchema,
@@ -87,7 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
     surfaces: "textured",
   },
   usage: { pickedWindows: {}, spotlight: null },
-  chat: { agent: "claude", access: "full", models: {}, efforts: {}, project: null, followUp: "steer", idleCompaction: "onReturn", autoCompactAt: null },
+  chat: { agent: "claude", access: "full", models: {}, efforts: {}, followUp: "steer", idleCompaction: "onReturn", autoCompactAt: null },
 };
 
 /** Any subset of any sections; whatever is left out stays as it is. */

@@ -9,6 +9,7 @@
 @import "./styles/depth.css";
 @import "./styles/appearance.css";
 @import "./styles/tone.css";
+@import "./styles/identity.css";
 @import "./styles/conversation.css";
 
 /* Streamdown renders markdown with utility classes of its own; Tailwind has to see them to emit them. */
@@ -56,14 +57,6 @@
   --color-ring: var(--ring);
   --color-knob: var(--knob);
   --color-backdrop: var(--backdrop);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

@@ -1,33 +1,23 @@
-import { type ApprovalRequest, type ChatSnapshot, type FollowUp, IDLE_CHAT_STATE, isSlashCommand, type Project, type QuestionRequest, type QueuedMessage, type ThreadSummary } from "@kosmos/contracts";
+import { type ApprovalRequest, type ChatSnapshot, type FollowUp, isSlashCommand, type QuestionRequest, type QueuedMessage, type ThreadSummary } from "@kosmos/contracts";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useAgents } from "../../stores/agents-store.ts";
 import { type OutgoingMessage, useChats } from "../../stores/chat-store.ts";
-import { NEW_THREAD_DRAFT, useDrafts } from "../../stores/drafts-store.ts";
-import { useProjects } from "../../stores/projects-store.ts";
+import { useDrafts } from "../../stores/drafts-store.ts";
 import { useSettings } from "../../stores/settings-store.ts";
 import { useThreads } from "../../stores/threads-store.ts";
 import { useTimelineViews } from "../../stores/timeline-view-store.ts";
 import { Composer, type ComposerAnswer } from "../composer/Composer.tsx";
+import { FolderRow } from "../composer/FolderRow.tsx";
 import { idleCompactionOffer, useNowPast } from "../composer/idle-compaction.ts";
-import { BranchMenu, ProjectMenu } from "../composer/WorkspaceMenus.tsx";
 import { Spinner } from "../ui/spinner.tsx";
+import { Centered, COLUMN } from "./chat-layout.tsx";
 import { Conversation } from "./Conversation.tsx";
-import { UserMessage } from "./MessageItems.tsx";
 import { QuestionPanel, useQuestionFlow } from "./Requests.tsx";
 import { promptHistory } from "./timeline.ts";
 
-/** The main view: the selected thread, or the start of a new one. */
-export function ChatScreen() {
-  const selectedId = useThreads((state) => state.selectedId);
-  const thread = useThreads((state) => state.snapshot.threads.find((candidate) => candidate.id === selectedId));
-  useEffect(() => void useProjects.getState().load(), []);
-  return selectedId === null ? <NewThread /> : <Thread key={selectedId} threadId={selectedId} thread={thread} />;
-}
-
-const COLUMN = "mx-auto w-full max-w-3xl px-6";
-
-function Thread({ threadId, thread }: { readonly threadId: string; readonly thread: ThreadSummary | undefined }) {
+/** One thread's conversation and the composer that continues it. */
+export function ThreadView({ threadId }: { readonly threadId: string }) {
+  const thread = useThreads((state) => state.snapshot.threads.find((candidate) => candidate.id === threadId));
   const chat = useChats((state) => state.chats[threadId]);
   const error = useChats((state) => state.errors[threadId]);
   const scroller = useRef<HTMLElement>(null);
@@ -163,14 +153,7 @@ function AnsweringComposer({ chat, thread, question }: AnsweringComposerProps) {
 }
 
 function ThreadWorkspace({ chat, thread, running }: { readonly chat: ChatSnapshot; readonly thread: ThreadSummary | undefined; readonly running: boolean }) {
-  return (
-    <>
-      <span title={chat.cwd} className="truncate px-2 text-label text-muted-foreground select-none">
-        {thread?.project?.name ?? chat.cwd}
-      </span>
-      <BranchMenu cwd={chat.cwd} disabled={running} />
-    </>
-  );
+  return <FolderRow path={chat.cwd} name={thread?.project?.name ?? chat.cwd} disabled={running} />;
 }
 
 /** More queued messages than this fold down to the first few. */
@@ -242,72 +225,3 @@ function QueuedActions({ threadId, message, hint }: { readonly threadId: string;
   );
 }
 
-function NewThread() {
-  const chat = useSettings((state) => state.settings?.chat);
-  const projects = useProjects((state) => state.projects);
-  const agents = useAgents((state) => state.agents);
-  const starting = useChats((state) => state.starting);
-  const startError = useChats((state) => state.startError);
-  if (!chat) return null;
-  const project = projects.find((candidate) => candidate.path === chat.project) ?? null;
-  const agent = agents.find((candidate) => candidate.id === chat.agent);
-
-  const start = async (message: OutgoingMessage, cwd: string) => {
-    const draft = useDrafts.getState().drafts[NEW_THREAD_DRAFT];
-    const threadId = await useChats.getState().start({ ...message, agentId: chat.agent, cwd });
-    if (threadId) useThreads.getState().select(threadId);
-    // Nothing typed is lost to a session that wouldn't start.
-    else if (draft) useDrafts.getState().restore(NEW_THREAD_DRAFT, draft);
-  };
-
-  if (starting) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className={`${COLUMN} flex flex-col gap-3 pt-6`}>
-          <UserMessage item={starting} />
-          <p className="py-1 text-sm select-none">
-            <span className="shimmer-text">Starting</span>
-          </p>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <Centered>
-      <div className={`${COLUMN} flex flex-col gap-6`}>
-        <h1 className="text-center text-heading font-medium tracking-tight select-none">What should we work on?</h1>
-        {startError && <p role="alert" className="text-center text-sm text-destructive-foreground">{startError}</p>}
-        <Composer
-          draftKey={NEW_THREAD_DRAFT}
-          agentId={chat.agent}
-          cwd={project?.path ?? null}
-          canChangeAgent
-          running={false}
-          usage={IDLE_CHAT_STATE.usage}
-          blocked={blockedReason(project, agent?.readiness === "ready", agent?.name ?? chat.agent)}
-          workspace={<NewThreadWorkspace project={project} />}
-          onSend={(message) => project && void start(message, project.path)}
-          onStop={() => undefined}
-        />
-      </div>
-    </Centered>
-  );
-}
-
-function blockedReason(project: Project | null, agentReady: boolean, agentName: string): string | null {
-  if (!agentReady) return `${agentName} isn't ready; pick another agent or set it up in Settings`;
-  return project ? null : "Choose a folder to work in first";
-}
-
-function NewThreadWorkspace({ project }: { readonly project: Project | null }) {
-  return (
-    <>
-      <ProjectMenu project={project} />
-      {project && <BranchMenu cwd={project.path} disabled={false} />}
-    </>
-  );
-}
-
-function Centered({ children }: { readonly children: React.ReactNode }) {
-  return <div className="flex min-h-0 flex-1 flex-col items-center justify-center pb-16">{children}</div>;
-}

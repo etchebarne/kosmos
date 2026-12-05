@@ -2,8 +2,10 @@ import type { ChatAttachment } from "@kosmos/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
-/** The draft of the thread that doesn't exist yet. */
-export const NEW_THREAD_DRAFT = "new";
+/** The draft of a thread not started yet, in the tab that will start it. */
+export function newThreadDraft(tabId: string): string {
+  return `new:${tabId}`;
+}
 
 /** Drafts are written this long after the last keystroke, not on every one. */
 const SAVE_DELAY_MS = 300;

@@ -27,11 +27,12 @@ import {
   chatUnqueue,
 } from "./chat.ts";
 import { onboardingComplete, onboardingState } from "./onboarding.ts";
-import { branchesList, branchesSwitch, foldersList, projectsAdd, projectsChanged, projectsList, projectsRemove } from "./projects.ts";
+import { branchesList, branchesSwitch, foldersList } from "./folders.ts";
 import { serverInfo } from "./server.ts";
 import { settingsChanged, settingsGet, settingsUpdate } from "./settings.ts";
 import { threadsChanged, threadsGet, threadsRefresh, threadsSettle } from "./threads.ts";
 import { usageChanged, usageGet, usageRefresh, usageWatch } from "./usage.ts";
+import { workspacesChange, workspacesChanged, workspacesGet, workspacesOpen } from "./workspaces.ts";
 
 export const methods = {
   [serverInfo.name]: serverInfo,
@@ -64,9 +65,9 @@ export const methods = {
   [chatSendNow.name]: chatSendNow,
   [chatResume.name]: chatResume,
   [attachmentsSave.name]: attachmentsSave,
-  [projectsList.name]: projectsList,
-  [projectsAdd.name]: projectsAdd,
-  [projectsRemove.name]: projectsRemove,
+  [workspacesGet.name]: workspacesGet,
+  [workspacesOpen.name]: workspacesOpen,
+  [workspacesChange.name]: workspacesChange,
   [foldersList.name]: foldersList,
   [branchesList.name]: branchesList,
   [branchesSwitch.name]: branchesSwitch,
@@ -82,7 +83,7 @@ export const events = {
   [threadsChanged.name]: threadsChanged,
   [chatChanged.name]: chatChanged,
   [chatCommandsChanged.name]: chatCommandsChanged,
-  [projectsChanged.name]: projectsChanged,
+  [workspacesChanged.name]: workspacesChanged,
 } as const;
 
 export type Events = typeof events;

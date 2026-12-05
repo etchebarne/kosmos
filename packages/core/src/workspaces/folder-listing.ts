@@ -14,7 +14,7 @@ export async function listFolders(path: string): Promise<FolderListing> {
   return {
     path: folder,
     parent: dirname(folder) === folder ? null : dirname(folder),
-    folders: names.sort((a, b) => a.localeCompare(b)).map((name) => ({ name, path: join(folder, name) })),
+    folders: names.toSorted((a, b) => a.localeCompare(b)).map((name) => ({ name, path: join(folder, name) })),
   };
 }
 

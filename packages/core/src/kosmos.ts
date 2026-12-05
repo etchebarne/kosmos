@@ -10,8 +10,6 @@ import { listBranches, switchBranch } from "./git/branches.ts";
 import { childEnvironment } from "./host/child-environment.ts";
 import { stopLeftoverProcesses } from "./host/leftover-processes.ts";
 import { createOnboarding, type Onboarding } from "./onboarding.ts";
-import { listFolders } from "./projects/folder-listing.ts";
-import { createProjectService, type ProjectService } from "./projects/project-service.ts";
 import { describeServer } from "./server-info.ts";
 import { createServerLifetime, type ServerLifetime, type ServerLifetimeOptions } from "./server-lifetime.ts";
 import { createSettingsService, type SettingsService } from "./settings/settings-service.ts";
@@ -22,6 +20,9 @@ import { createThreadIndex, type ThreadIndex } from "./threads/thread-index.ts";
 import { createThreadWatch } from "./threads/thread-watch.ts";
 import { usageProviders } from "./usage/usage-catalog.ts";
 import { createUsageService, type UsageService } from "./usage/usage-service.ts";
+import { listFolders } from "./workspaces/folder-listing.ts";
+import { createWorkspaceService, type WorkspaceService } from "./workspaces/workspace-service.ts";
+import { createWorkspaceStorage } from "./workspaces/workspace-storage.ts";
 
 /** The application: every state transition and policy decision lives behind this object. */
 export interface Kosmos {
@@ -32,7 +33,7 @@ export interface Kosmos {
   readonly usage: UsageService;
   readonly threads: ThreadIndex;
   readonly chat: ChatService;
-  readonly projects: ProjectService;
+  readonly workspaces: WorkspaceService;
   /** The folders in `path` on this machine, or in the home folder when it's null. */
   folders(path: string | null): Promise<FolderListing>;
   readonly branches: BranchService;
@@ -66,9 +67,9 @@ export function createKosmos(options: KosmosOptions): Kosmos {
   agents.refresh();
   const usage = createUsageService({ providers: usageProviders, runtime: (agentId) => agents.runtime(agentId), emit });
   const env = childEnvironment(options.env, options.env["PATH"] ?? "");
-  const projects = createProjectService({ db, emit, changed: () => threads.refresh(true) });
+  const workspaces = createWorkspaceService({ storage: createWorkspaceStorage(db, appState), emit, foldersChanged: () => threads.refresh(true) });
   const running = (threadId: string) => (chat.runs(threadId) ? "here" : watch.running().has(threadId) ? "elsewhere" : null);
-  const threads: ThreadIndex = createThreadIndex({ db, env, sources: threadSources, emit, addedProject: projects.containing, running });
+  const threads: ThreadIndex = createThreadIndex({ db, env, sources: threadSources, emit, workspaceFolder: workspaces.containing, running });
   threads.refresh();
   const settings = createSettingsService(db, emit);
   const chat: ChatService = createChatService({
@@ -102,7 +103,7 @@ export function createKosmos(options: KosmosOptions): Kosmos {
     usage,
     threads,
     chat,
-    projects,
+    workspaces,
     folders: (path) => listFolders(path ?? homedir()),
     branches: {
       list: async (cwd) => listBranches(cwd, await gitEnvironment()),
