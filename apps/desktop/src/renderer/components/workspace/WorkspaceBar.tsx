@@ -1,4 +1,6 @@
 import { layoutPanes, type Workspace } from "@kosmos/contracts";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
+import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import { Plus, X } from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { useChats } from "../../stores/chat-store.ts";
@@ -26,11 +28,19 @@ export function WorkspaceBar() {
         <KosmosMark className="h-3.5 w-auto shrink-0 text-foreground" />
       </div>
       <div className="absolute inset-y-0 left-1/2 flex max-w-1/2 -translate-x-1/2 items-center gap-1">
-        <div role="tablist" aria-label="Workspaces" className="flex min-w-0 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none]">
-          {workspaces.map((workspace, index) => (
-            <WorkspaceTab key={workspace.path} workspace={workspace} index={index} active={workspace.path === activePath} />
-          ))}
-        </div>
+        <Tabs
+          value={activePath}
+          // Arrows only move focus: switching a workspace swaps every pane, so it waits for Enter or a click.
+          activation="manual"
+          onValueChange={(path) => path && useWorkspaces.getState().change({ type: "activate", path })}
+          className="min-w-0"
+        >
+          <TabsList aria-label="Workspaces" className="flex min-w-0 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none]">
+            {workspaces.map((workspace, index) => (
+              <WorkspaceTab key={workspace.path} workspace={workspace} index={index} />
+            ))}
+          </TabsList>
+        </Tabs>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -48,8 +58,8 @@ export function WorkspaceBar() {
 
 // The workspace in view sits in a well; the others are dimmed until hovered.
 const TAB =
-  "group/workspace relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none [-webkit-app-region:no-drag] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-accent";
-const ICON = "opacity-55 transition-opacity group-hover/workspace:opacity-100 group-aria-selected/workspace:opacity-100";
+  "group/workspace relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none [-webkit-app-region:no-drag] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-accent";
+const ICON = "opacity-55 transition-opacity group-hover/workspace:opacity-100 group-data-selected/workspace:opacity-100";
 const DROP_LINE = "after:absolute after:inset-y-1 after:-left-1 after:w-0.5 after:rounded-full after:bg-primary";
 // A small badge on the corner, shown while hovered; middle-click closes too.
 const CLOSE =
@@ -58,11 +68,10 @@ const CLOSE =
 interface WorkspaceTabProps {
   readonly workspace: Workspace;
   readonly index: number;
-  readonly active: boolean;
 }
 
 /** One workspace: click to switch to it, drag to reorder, × or middle-click to close it (its threads stay). */
-function WorkspaceTab({ workspace, index, active }: WorkspaceTabProps) {
+function WorkspaceTab({ workspace, index }: WorkspaceTabProps) {
   const activity = useWorkspaceActivity(workspace);
   const [dropping, setDropping] = useState(false);
   const { change } = useWorkspaces.getState();
@@ -78,11 +87,10 @@ function WorkspaceTab({ workspace, index, active }: WorkspaceTabProps) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <div
-            role="tab"
-            aria-selected={active}
+          <TabsTab
+            value={workspace.path}
+            render={<div />}
             aria-label={workspace.name}
-            tabIndex={active ? 0 : -1}
             draggable
             onDragStart={(event) => event.dataTransfer.setData(WORKSPACE_DRAG_TYPE, workspace.path)}
             onDragOver={(event) => {
@@ -92,8 +100,6 @@ function WorkspaceTab({ workspace, index, active }: WorkspaceTabProps) {
             }}
             onDragLeave={() => setDropping(false)}
             onDrop={onDrop}
-            onClick={() => change({ type: "activate", path: workspace.path })}
-            onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && change({ type: "activate", path: workspace.path })}
             onAuxClick={(event) => event.button === 1 && change({ type: "close", path: workspace.path })}
             className={dropping ? `${TAB} ${DROP_LINE}` : TAB}
           />
@@ -105,8 +111,7 @@ function WorkspaceTab({ workspace, index, active }: WorkspaceTabProps) {
             <ActivityMark activity={activity} />
           </span>
         )}
-        <button
-          type="button"
+        <UnstyledButton
           aria-label={`Close ${workspace.name}`}
           onClick={(event) => {
             event.stopPropagation();
@@ -115,7 +120,7 @@ function WorkspaceTab({ workspace, index, active }: WorkspaceTabProps) {
           className={CLOSE}
         >
           <X className="size-2.5" />
-        </button>
+        </UnstyledButton>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="flex-col items-start gap-0.5">
         <span className="font-medium">{workspace.name}</span>

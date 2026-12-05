@@ -1,14 +1,5 @@
 import type { SlashCommand } from "@kosmos/contracts";
 
-/**
- * The command being typed, without its slash: the message opens with one and the caret is still
- * in the word. Null otherwise, and for a path, which has a second slash.
- */
-export function slashQuery(text: string, caret: number): string | null {
-  const typed = text.slice(0, caret);
-  return /^\/[^\s/\\]*$/.test(typed) ? typed.slice(1) : null;
-}
-
 /** The commands a query brings up, best first; all of them, as listed, for an empty one. */
 export function matchCommands(commands: readonly SlashCommand[], query: string): SlashCommand[] {
   const wanted = query.toLowerCase();
@@ -37,10 +28,4 @@ function textScore(text: string, wanted: string): number | null {
   if (at === -1) return null;
   if (at === 0) return 2;
   return /[\s\-_/:]/.test(text[at - 1]!) ? 4 : 6;
-}
-
-/** Where the command's word ends in the message, counting one space after it as its own. */
-export function commandWordEnd(text: string): number {
-  const end = /^\S*/.exec(text)![0].length;
-  return text[end] === " " ? end + 1 : end;
 }

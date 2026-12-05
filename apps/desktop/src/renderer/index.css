@@ -1,3 +1,6 @@
+/* First, so every style below wins over the little CSS UI SDK adds for its behaviors. */
+@layer ui-sdk;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/outfit";

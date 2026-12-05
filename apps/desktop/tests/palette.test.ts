@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { hexToHsv, hexToOklch, hsvToHex, isHexColor, oklchToHex } from "../src/renderer/lib/color-space.ts";
+import { hexToOklch, isHexColor, oklchToHex } from "../src/renderer/lib/color-space.ts";
 import { neutralScale, themePalette } from "../src/renderer/lib/palette.ts";
 
 const colors = (background: string, accent: string) => ({ background, accent, surface: null, text: null, border: null });
 
 describe("color space", () => {
-  test.each(["#000000", "#ffffff", "#050506", "#3b9eff", "#ff7a45", "#9a5b00"])("%s survives OKLCH and HSV", (hex) => {
+  test.each(["#000000", "#ffffff", "#050506", "#3b9eff", "#ff7a45", "#9a5b00"])("%s survives OKLCH", (hex) => {
     expect(oklchToHex(hexToOklch(hex))).toBe(hex);
-    expect(hsvToHex(hexToHsv(hex))).toBe(hex);
   });
 
   test("pulls colors outside sRGB back in by chroma, keeping them valid", () => {

@@ -1,3 +1,4 @@
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
 import { FolderOpen } from "lucide-react";
 import { useMemo } from "react";
 import { useThreads } from "../../stores/threads-store.ts";
@@ -25,7 +26,7 @@ export function NoWorkspace() {
         <section className="flex w-72 flex-col gap-1">
           <h2 className="px-2.5 text-xs text-muted-foreground select-none">Where your agents worked lately</h2>
           {suggestions.map((folder) => (
-            <button
+            <UnstyledButton
               key={folder.path}
               type="button"
               title={folder.path}
@@ -33,7 +34,7 @@ export function NoWorkspace() {
               className="flex h-8 cursor-pointer items-center truncate rounded-md px-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               {folder.name}
-            </button>
+            </UnstyledButton>
           ))}
         </section>
       )}

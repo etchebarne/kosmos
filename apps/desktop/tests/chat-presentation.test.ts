@@ -4,7 +4,7 @@ import { compactionLabel, displayPath, formatDuration, formatElapsed, formatTime
 import { buildTimeline, isThinking, promptHistory, reasoningHeadline, reasoningPreview, type TimelineRow, toolFailed, toolLabel, type WorkEntry, workSummary } from "../src/renderer/components/chat/timeline.ts";
 import { idleCompactionOffer } from "../src/renderer/components/composer/idle-compaction.ts";
 import { followUpFor, primaryAction } from "../src/renderer/components/composer/primary-action.ts";
-import { commandWordEnd, matchCommands, slashQuery } from "../src/renderer/components/composer/slash-commands.ts";
+import { matchCommands } from "../src/renderer/components/composer/slash-commands.ts";
 import { countChanges, diffLines } from "../src/renderer/components/chat/diff-lines.ts";
 import { offeredAccess, resolveSelection } from "../src/renderer/components/composer/composer-selection.ts";
 import { suggestedFolders } from "../src/renderer/components/workspace/folder-suggestions.ts";
@@ -210,15 +210,6 @@ test("a type-scale size doesn't knock out the text color beside it", () => {
 describe("the slash menu", () => {
   const command = (name: string, description = ""): SlashCommand => ({ name, description, argumentHint: "" });
 
-  test("a command is being typed only at the very start, while the caret is in its word, and a path isn't one", () => {
-    expect(slashQuery("/com", 4)).toBe("com");
-    expect(slashQuery("/compact now", 3)).toBe("co");
-    expect(slashQuery("/", 1)).toBe("");
-    expect(slashQuery("/compact now", 12)).toBeNull();
-    expect(slashQuery("see /compact", 12)).toBeNull();
-    expect(slashQuery("/home/martin", 12)).toBeNull();
-  });
-
   test("the name ranks before the description, closer matches first, and the listed order breaks ties", () => {
     const commands = [command("review", "Compact report"), command("security-review"), command("compact"), command("context"), command("clear")];
     expect(matchCommands(commands, "").map((entry) => entry.name)).toEqual(["review", "security-review", "compact", "context", "clear"]);
@@ -226,12 +217,6 @@ describe("the slash menu", () => {
     expect(matchCommands(commands, "REVIEW").map((entry) => entry.name)).toEqual(["review", "security-review"]);
     expect(matchCommands(commands, "view").map((entry) => entry.name)).toEqual(["review", "security-review"]);
     expect(matchCommands(commands, "zz")).toEqual([]);
-  });
-
-  test("a chosen command replaces the word being typed and the one space after it", () => {
-    expect(commandWordEnd("/co")).toBe(3);
-    expect(commandWordEnd("/co the rest")).toBe(4);
-    expect(commandWordEnd("/co\nmore")).toBe(3);
   });
 });
 

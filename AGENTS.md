@@ -9,6 +9,7 @@
 - Every message that crosses a process boundary is defined once, as a zod schema, in `packages/contracts/`. Change the contract first, then both sides.
 - Keep client-server UI communication responsive: lightweight interactions must update optimistically or asynchronously where appropriate, never block on full synchronous persistence or slow round trips, and avoid temporary label/disabled-state changes that cause visible layout churn.
 - Style the renderer only with the design system: semantic color tokens, the type and spacing scales, `rounded-*` and the `depth-*`/`tone-*` utilities. Missing a token? Add it to `styles/` and `index.css`, don't hand-roll it in a component. `pnpm lint` enforces this (`apps/desktop/lint/`); disable a rule only on the line, with a comment saying why.
+- The renderer's behavior comes from UI SDK (`@ui-sdk/react`): keyboard, focus, popups, lists and their ARIA. Before using it, read `node_modules/@ui-sdk/react/docs/llms.txt` and the pages of the components you need. Don't hand-roll a widget it ships (a `role="listbox"`, `"tab"`, `"slider"`… is almost always a bug), and style its parts through their `data-*` state. Design-system styling lives in `components/ui/`, one thin wrapper per part; reach for the bare part only for one-off styling.
 - Name files after the domain concept they hold. No `utils`, `helpers` or `common` files.
 - Comments are rare and say why, not what.
 - Write tests where bugs hide: protocol parsing, security boundaries, persistence and migrations, state machines and concurrency. Don't test UI glue or copy.

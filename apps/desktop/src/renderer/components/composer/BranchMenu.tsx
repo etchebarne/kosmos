@@ -2,7 +2,7 @@ import type { Branches } from "@kosmos/contracts";
 import { GitBranch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { serverClient } from "../../lib/server.ts";
-import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "../ui/dropdown-menu.tsx";
+import { MenuRadioGroup, MenuRadioItem } from "../ui/menu.tsx";
 import { ComposerMenu } from "./ComposerMenus.tsx";
 
 /** The folder's branch, and a way to switch it while no turn is running. Absent outside a repository. */
@@ -43,13 +43,13 @@ export function BranchMenu({ cwd, disabled }: { readonly cwd: string; readonly d
           </>
         }
       >
-        <DropdownMenuRadioGroup value={branches.current ?? ""} onValueChange={(value) => void switchTo(value as string)}>
+        <MenuRadioGroup value={branches.current ?? ""} onValueChange={(value) => void switchTo(value)}>
           {branches.branches.map((branch) => (
-            <DropdownMenuRadioItem key={branch} value={branch}>
+            <MenuRadioItem key={branch} value={branch}>
               <span className="truncate">{branch}</span>
-            </DropdownMenuRadioItem>
+            </MenuRadioItem>
           ))}
-        </DropdownMenuRadioGroup>
+        </MenuRadioGroup>
       </ComposerMenu>
       {error && (
         <span role="alert" title={error} className="min-w-0 truncate text-xs text-destructive-foreground">

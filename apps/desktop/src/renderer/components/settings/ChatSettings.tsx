@@ -1,8 +1,8 @@
 import { AUTO_COMPACT_MAX_TOKENS, AUTO_COMPACT_MIN_TOKENS, type FollowUp, type IdleCompaction } from "@kosmos/contracts";
-import { useEffect, useState } from "react";
+import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/react/number-input";
 import { useSettings } from "../../stores/settings-store.ts";
-import { Choice, SegmentedChoices, segmentClass } from "./ChoiceGroup.tsx";
-import { Input } from "../ui/input.tsx";
+import { inputClass } from "../ui/input.tsx";
+import { SegmentedChoice, SegmentedChoices } from "./ChoiceGroup.tsx";
 import { Field } from "./Field.tsx";
 
 const FOLLOW_UPS: readonly { readonly id: FollowUp; readonly label: string }[] = [
@@ -26,9 +26,9 @@ export function ChatSettings() {
       <Field label="Follow-up messages">
         <SegmentedChoices label="Follow-up messages" value={followUp} onChange={(next) => update({ chat: { followUp: next } })}>
           {FOLLOW_UPS.map(({ id, label }) => (
-            <Choice key={id} value={id} className={segmentClass}>
+            <SegmentedChoice key={id} value={id}>
               {label}
-            </Choice>
+            </SegmentedChoice>
           ))}
         </SegmentedChoices>
         <p className="max-w-prose text-sm text-muted-foreground">
@@ -38,9 +38,9 @@ export function ChatSettings() {
       <Field label="Compact idle threads">
         <SegmentedChoices label="Compact idle threads" value={idleCompaction} onChange={(next) => update({ chat: { idleCompaction: next } })}>
           {IDLE_COMPACTIONS.map(({ id, label }) => (
-            <Choice key={id} value={id} className={segmentClass}>
+            <SegmentedChoice key={id} value={id}>
               {label}
-            </Choice>
+            </SegmentedChoice>
           ))}
         </SegmentedChoices>
         <p className="max-w-prose text-sm text-muted-foreground">
@@ -57,26 +57,20 @@ export function ChatSettings() {
   );
 }
 
-/** A token count typed freely and taken on leaving the field; one out of range goes back to what it was. */
+/** A token count, taken when the field is left; one out of range is pulled back into it. Empty is Claude's default. */
 function AutoCompactInput({ value, onChange }: { readonly value: number | null; onChange(value: number | null): void }) {
-  const [typed, setTyped] = useState(value === null ? "" : String(value));
-  useEffect(() => setTyped(value === null ? "" : String(value)), [value]);
-  const commit = () => {
-    const tokens = Number(typed.replace(/[\s,._]/g, ""));
-    const valid = typed.trim() === "" || (Number.isInteger(tokens) && tokens >= AUTO_COMPACT_MIN_TOKENS && tokens <= AUTO_COMPACT_MAX_TOKENS);
-    if (!valid) return setTyped(value === null ? "" : String(value));
-    onChange(typed.trim() === "" ? null : tokens);
-  };
   return (
-    <Input
-      inputMode="numeric"
+    <NumberInput
       aria-label="Auto-compact after, in tokens"
-      placeholder="Claude's default"
-      value={typed}
-      onChange={(event) => setTyped(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="max-w-48"
-    />
+      value={value}
+      min={AUTO_COMPACT_MIN_TOKENS}
+      max={AUTO_COMPACT_MAX_TOKENS}
+      step={1}
+      onValueCommit={(tokens) => tokens !== value && onChange(tokens)}
+    >
+      <NumberInputGroup className="max-w-48">
+        <NumberInputControl placeholder="Claude's default" className={inputClass} />
+      </NumberInputGroup>
+    </NumberInput>
   );
 }

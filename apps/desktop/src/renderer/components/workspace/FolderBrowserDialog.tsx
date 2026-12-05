@@ -1,4 +1,5 @@
 import type { FolderListing } from "@kosmos/contracts";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
 import { CornerLeftUp, Folder } from "lucide-react";
 import { useEffect, useState } from "react";
 import { serverClient } from "../../lib/server.ts";
@@ -41,23 +42,23 @@ export function FolderBrowserDialog() {
             void go(typed);
           }}
         >
-          <Input aria-label="Folder path" value={typed} onChange={(event) => setTyped(event.target.value)} spellCheck={false} autoCapitalize="off" />
+          <Input aria-label="Folder path" value={typed} onValueChange={setTyped} spellCheck={false} autoCapitalize="off" />
         </form>
         <ul className="h-72 overflow-y-auto rounded-lg border depth-well p-1">
           {listing?.parent && (
             <li>
-              <button type="button" className={ROW} onClick={() => void go(listing.parent)}>
+              <UnstyledButton className={ROW} onClick={() => void go(listing.parent)}>
                 <CornerLeftUp />
                 <span className="text-muted-foreground">Up</span>
-              </button>
+              </UnstyledButton>
             </li>
           )}
           {listing?.folders.map((folder) => (
             <li key={folder.path}>
-              <button type="button" className={ROW} onClick={() => void go(folder.path)}>
+              <UnstyledButton className={ROW} onClick={() => void go(folder.path)}>
                 <Folder />
                 <span className="truncate">{folder.name}</span>
-              </button>
+              </UnstyledButton>
             </li>
           ))}
           {listing?.folders.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">No folders in here.</li>}

@@ -1,5 +1,7 @@
-import type { ComponentProps, ReactNode } from "react";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/class-names";
+import type { StyledPartProps } from "../ui/part-props.ts";
 
 interface StatusBarProps {
   readonly start?: ReactNode;
@@ -17,10 +19,9 @@ export function StatusBar({ start, end }: StatusBarProps) {
 }
 
 /** One entry in the status bar; a button, since every entry leads somewhere. */
-export function StatusBarItem({ className, ...props }: ComponentProps<"button">) {
+export function StatusBarItem({ className, ...props }: StyledPartProps<typeof UnstyledButton>) {
   return (
-    <button
-      type="button"
+    <UnstyledButton
       className={cn(
         "flex min-w-0 items-center gap-1.5 rounded-sm px-2 whitespace-nowrap outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0",
         className,

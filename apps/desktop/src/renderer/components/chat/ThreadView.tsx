@@ -1,4 +1,5 @@
 import { type ApprovalRequest, type ChatSnapshot, type FollowUp, isSlashCommand, type QuestionRequest, type QueuedMessage, type ThreadSummary } from "@kosmos/contracts";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type OutgoingMessage, useChats } from "../../stores/chat-store.ts";
@@ -185,9 +186,9 @@ function QueuedMessages({ threadId, queued, running, compacting }: QueuedMessage
       ))}
       {folded && (
         <li>
-          <button type="button" onClick={() => setShowAll(true)} className={QUEUED_ACTION}>
+          <UnstyledButton onClick={() => setShowAll(true)} className={QUEUED_ACTION}>
             Show all {queued.length} queued
-          </button>
+          </UnstyledButton>
         </li>
       )}
     </ul>
@@ -212,15 +213,15 @@ function QueuedActions({ threadId, message, hint }: { readonly threadId: string;
   return (
     <div className="flex items-center gap-1">
       <span className="px-1 text-xs text-faint-foreground select-none">Queued</span>
-      <button type="button" title={hint} onClick={() => useChats.getState().sendNow(threadId, message.id)} className={QUEUED_ACTION}>
+      <UnstyledButton title={hint} onClick={() => useChats.getState().sendNow(threadId, message.id)} className={QUEUED_ACTION}>
         Send now
-      </button>
-      <button type="button" title="Edit in the composer (Alt+Up for the last one)" onClick={() => editQueued(threadId, message)} className={QUEUED_ACTION}>
+      </UnstyledButton>
+      <UnstyledButton title="Edit in the composer (Alt+Up for the last one)" onClick={() => editQueued(threadId, message)} className={QUEUED_ACTION}>
         Edit
-      </button>
-      <button type="button" aria-label="Remove queued message" title="Remove" onClick={() => useChats.getState().unqueue(threadId, message.id)} className={QUEUED_ACTION}>
+      </UnstyledButton>
+      <UnstyledButton aria-label="Remove queued message" title="Remove" onClick={() => useChats.getState().unqueue(threadId, message.id)} className={QUEUED_ACTION}>
         <X className="size-3.5" />
-      </button>
+      </UnstyledButton>
     </div>
   );
 }

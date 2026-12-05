@@ -1,4 +1,5 @@
 import type { AssistantItem, ChatAttachment, CompactionItem, NoticeItem, PlanItem } from "@kosmos/contracts";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
 import { Check, Copy, CornerDownRight, FileText, Image, LoaderCircle } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/class-names";
@@ -57,9 +58,9 @@ function UserBubble({ text }: { readonly text: string }) {
         {text}
       </div>
       {foldable && (
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={ACTION}>
+        <UnstyledButton aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={ACTION}>
           {expanded ? "Show less" : "Show full message"}
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );
@@ -104,9 +105,9 @@ function CopyButton({ text }: { readonly text: string }) {
   const copy = () => void navigator.clipboard.writeText(text).then(() => setCopied(true));
   const Icon = copied ? Check : Copy;
   return (
-    <button type="button" aria-label={copied ? "Copied" : "Copy message"} title="Copy message" disabled={copied} onClick={copy} className={ACTION}>
+    <UnstyledButton aria-label={copied ? "Copied" : "Copy message"} title="Copy message" disabled={copied} onClick={copy} className={ACTION}>
       <Icon className="size-3.5" />
-    </button>
+    </UnstyledButton>
   );
 }
 

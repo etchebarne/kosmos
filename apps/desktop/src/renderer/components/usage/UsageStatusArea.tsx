@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAgents } from "../../stores/agents-store.ts";
 import { useUsage } from "../../stores/usage-store.ts";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu.tsx";
+import { Menu, MenuContent, MenuTrigger } from "../ui/menu.tsx";
 import { UsageChip } from "./UsageChip.tsx";
 import { UsageRoster } from "./UsageRoster.tsx";
 import { inAgentOrder } from "./usage-presentation.ts";
@@ -14,23 +14,23 @@ export function UsageStatusArea({ onManageAgents }: { onManageAgents(): void }) 
   if (providers.length === 0) return null;
 
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger
+    <Menu modal={false}>
+      <MenuTrigger
         aria-label="Usage"
-        className="inline-flex h-full min-w-0 items-center gap-3.5 rounded-sm px-2 text-caption text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring data-popup-open:bg-muted"
+        className="inline-flex h-full min-w-0 items-center gap-3.5 rounded-sm px-2 text-caption text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring data-open:bg-muted"
       >
         {inAgentOrder(providers, agents).map((usage) => (
           <UsageChip key={usage.provider} usage={usage} />
         ))}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-110 max-w-[calc(100vw-1rem)] p-0">
+      </MenuTrigger>
+      <MenuContent side="top" align="start" sideOffset={8} className="w-110 max-w-[calc(100vw-1rem)] p-0">
         <UsageRoster
           providers={providers}
           refreshing={refreshing}
           onRefresh={() => useUsage.getState().refresh(true)}
           onManageAgents={onManageAgents}
         />
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </MenuContent>
+    </Menu>
   );
 }

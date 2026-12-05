@@ -1,5 +1,5 @@
 /*
- * Semantic tokens: what each color is for, in shadcn's vocabulary so its components work unchanged.
+ * Semantic tokens: what each color is for, named the way UI SDK's own theme names them.
  * Every value is a palette alias; light and dark only differ where surfaces stack the other way.
  */
 :root,
@@ -23,7 +23,7 @@
   --muted-foreground: var(--neutral-11);
   /* Hints and empty states: a step quieter than muted. */
   --faint-foreground: var(--neutral-9);
-  /* shadcn's "accent" is the hover and highlight fill, not the brand color. */
+  /* "accent" is the hover and highlight fill, not the brand color. */
   --accent: var(--neutral-a4);
   --accent-foreground: var(--neutral-12);
 

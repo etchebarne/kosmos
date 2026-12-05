@@ -1,6 +1,8 @@
-import { Popover } from "@base-ui/react/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { RotateCcw } from "lucide-react";
+import { cn } from "@/lib/class-names";
 import { Button } from "../ui/button.tsx";
+import { POPUP_MOTION } from "../ui/popup-motion.ts";
 import { ColorPicker } from "./ColorPicker.tsx";
 
 interface ColorFieldProps {
@@ -31,8 +33,8 @@ export function ColorField({ label, description, value, derived, onChange, onRes
             <RotateCcw />
           </Button>
         )}
-        <Popover.Root>
-          <Popover.Trigger
+        <Popover>
+          <PopoverTrigger
             aria-label={`${label}: ${value === null ? "derived" : shown}`}
             className="flex h-8 items-center gap-2 rounded-lg border depth-well py-1 pr-2.5 pl-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
@@ -40,15 +42,11 @@ export function ColorField({ label, description, value, derived, onChange, onRes
             <span className={value === null ? "w-16 text-muted-foreground" : "w-16 font-mono text-xs uppercase"}>
               {value === null ? "Auto" : value}
             </span>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner side="bottom" align="end" sideOffset={6} className="isolate z-50">
-              <Popover.Popup className="origin-(--transform-origin) rounded-xl p-3 depth-overlay transition-[opacity,scale] duration-150 ease-out-strong data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0">
-                <ColorPicker value={shown} onChange={onChange} />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+          </PopoverTrigger>
+          <PopoverContent aria-label={label} side="bottom" align="end" sideOffset={6} className={cn("m-0 rounded-xl p-3 depth-overlay", POPUP_MOTION)}>
+            <ColorPicker label={label} value={shown} onChange={onChange} />
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
   );

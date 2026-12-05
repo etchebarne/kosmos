@@ -6,7 +6,7 @@ import { ServerSettings } from "../server/ServerSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
 import { ChatSettings } from "./ChatSettings.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog.tsx";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs.tsx";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../ui/tabs.tsx";
 
 export type SettingsSectionId = "appearance" | "chat" | "agents" | "server";
 
@@ -68,27 +68,27 @@ export function SettingsDialog({ open, onOpenChange, onOpenJob, section, onSecti
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 p-0 sm:max-w-5xl">
-        <Tabs orientation="vertical" value={section} onValueChange={(next: SettingsSectionId) => onSectionChange(next)} className="h-[min(44rem,calc(100vh-6rem))] gap-0">
+        <Tabs orientation="vertical" value={section} onValueChange={(next) => next && onSectionChange(next as SettingsSectionId)} className="h-[min(44rem,calc(100vh-6rem))] gap-0">
           {/* Sunk into the slab, clear of its edge, so the overlay's rim and highlight run unbroken around it. */}
           <nav className="m-2 flex w-56 shrink-0 flex-col gap-4 rounded-xl border depth-well p-2">
             <DialogTitle className="px-3 pt-3 text-sm font-medium text-muted-foreground">Settings</DialogTitle>
-            <TabsList variant="line" className="w-full items-stretch gap-1 p-0">
+            <TabsList aria-label="Settings sections" className="w-full items-stretch">
               {SECTIONS.map(({ id, label, icon: Icon }) => (
-                <TabsTrigger key={id} value={id} className="h-10 gap-2.5 px-3 text-title after:hidden data-active:depth-control">
+                <TabsTab key={id} value={id} className="h-10 gap-2.5 px-3 text-title">
                   <Icon />
                   {label}
-                </TabsTrigger>
+                </TabsTab>
               ))}
             </TabsList>
           </nav>
           {SECTIONS.map(({ id, label, description, content: Content }) => (
-            <TabsContent key={id} value={id} className="min-w-0 overflow-y-auto p-10">
+            <TabsPanel key={id} value={id} className="min-w-0 overflow-y-auto p-10">
               <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
               <DialogDescription className="mt-1.5 text-title">{description}</DialogDescription>
               <div className="mt-8">
                 <Content onOpenJob={onOpenJob} />
               </div>
-            </TabsContent>
+            </TabsPanel>
           ))}
         </Tabs>
       </DialogContent>

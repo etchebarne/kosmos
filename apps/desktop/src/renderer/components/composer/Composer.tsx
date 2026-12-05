@@ -1,4 +1,8 @@
 import { type AgentId, type ChatUsage, type FollowUp, isSlashCommand, type SlashCommand } from "@kosmos/contracts";
+import { Button as UnstyledButton } from "@ui-sdk/react/button";
+import { FileInput, FileInputTrigger } from "@ui-sdk/react/file-input";
+import { Toggle } from "@ui-sdk/react/toggle";
+import { TriggerMenuInput } from "@ui-sdk/react/trigger-menu";
 import { ArrowUp, CornerDownRight, ListPlus, type LucideIcon, Minimize2, Paperclip, Play, Square, X } from "lucide-react";
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/class-names";
@@ -8,7 +12,7 @@ import { type DraftAttachment, useDraft, useDrafts } from "../../stores/drafts-s
 import { useSettings } from "../../stores/settings-store.ts";
 import { commandsKey, useSlashCommands } from "../../stores/slash-commands-store.ts";
 import { formatTokens } from "../chat/chat-presentation.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, buttonVariants } from "../ui/button.tsx";
 import { useAlternateModifier } from "./alternate-modifier.ts";
 import { intakeFiles, intakePastedText, LARGE_PASTE_CHARS } from "./attachment-intake.ts";
 import { AccessMenu, EffortMenu, ModelMenu } from "./ComposerMenus.tsx";
@@ -16,7 +20,7 @@ import { resolveSelection } from "./composer-selection.ts";
 import { ContextMeter } from "./ContextMeter.tsx";
 import { followUpFor, type PrimaryAction, primaryAction } from "./primary-action.ts";
 import { usePromptHistory } from "./prompt-history.ts";
-import { SlashMenu, useSlashMenu } from "./SlashMenu.tsx";
+import { SlashMenu, slashMenuTakes, useSlashMenu } from "./SlashMenu.tsx";
 import { useTypeToFocus } from "./type-to-focus.ts";
 import { usePaneFocused } from "../workspace/pane-focus.ts";
 
@@ -67,6 +71,7 @@ interface ComposerProps {
 
 const NO_PROMPTS: readonly string[] = [];
 const NO_COMMANDS: readonly SlashCommand[] = [];
+const NO_FILES: File[] = [];
 
 const ACTIONS: Readonly<Record<PrimaryAction, { readonly label: string; readonly icon: LucideIcon; readonly variant: "default" | "secondary" }>> = {
   send: { label: "Send", icon: ArrowUp, variant: "default" },
@@ -84,7 +89,7 @@ export function Composer(props: ComposerProps) {
   const chat = useSettings((state) => state.settings?.chat);
   const options = useChatOptions((state) => state.options[agentId]);
   const input = useRef<HTMLTextAreaElement>(null);
-  const filePicker = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [dragging, setDragging] = useState(false);
   /** The user turned the offered compaction down for this message. */
   const [keepHistory, setKeepHistory] = useState(false);
@@ -120,7 +125,7 @@ export function Composer(props: ComposerProps) {
   useTypeToFocus(input, pasteUnfocused, focused);
   // A compaction takes the whole thread and nothing else, so it isn't offered to a message with files on it.
   const commands = useMemo(() => (draft.attachments.length > 0 ? offered.filter((command) => command.name !== "compact") : offered), [offered, draft.attachments.length]);
-  const slashMenu = useSlashMenu({ input, commands, text: draft.text, setText });
+  const slashMenu = useSlashMenu();
   const recallPrompt = usePromptHistory({ prompts, text: draft.text, enabled: draft.attachments.length === 0 && answer === null, setText });
   if (!chat) return null;
 
@@ -143,7 +148,7 @@ export function Composer(props: ComposerProps) {
     useDrafts.getState().clear(draftKey);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (slashMenu.onKeyDown(event)) return;
+    if (slashMenuTakes(slashMenu, commands, event)) return;
     if (event.key === "ArrowUp" && event.altKey && event.currentTarget.selectionEnd === 0) return props.onEditQueued?.();
     if (recallPrompt(event)) return;
     if (event.key !== "Enter" || event.nativeEvent.isComposing || event.repeat) return;
@@ -174,6 +179,7 @@ export function Composer(props: ComposerProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <form
+        ref={form}
         onSubmit={(event) => {
           event.preventDefault();
           act();
@@ -186,26 +192,28 @@ export function Composer(props: ComposerProps) {
         onDrop={onDrop}
         className={cn("relative flex flex-col rounded-2xl depth-surface focus-within:ring-2 focus-within:ring-ring/40", dragging && "ring-2 ring-ring")}
       >
-        <SlashMenu menu={slashMenu} />
         {draft.attachments.length > 0 && <AttachmentTray attachments={draft.attachments} onRemove={(path) => useDrafts.getState().detach(draftKey, path)} />}
-        <textarea
-          ref={input}
-          value={draft.text}
-          onChange={(event) => (setText(event.target.value), slashMenu.track(true))}
-          onSelect={() => slashMenu.track(false)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          rows={1}
-          placeholder={blocked ?? answer?.placeholder ?? hint ?? (!running ? "Ask for anything" : followUp === "steer" ? "Steer the agent" : "Queue a message")}
-          aria-label="Message"
-          className="max-h-52 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-sm leading-relaxed outline-none [field-sizing:content] placeholder:text-faint-foreground"
-        />
+        <SlashMenu menu={slashMenu} commands={commands} anchor={form}>
+          <TriggerMenuInput
+            ref={input}
+            value={draft.text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            rows={1}
+            placeholder={blocked ?? answer?.placeholder ?? hint ?? (!running ? "Ask for anything" : followUp === "steer" ? "Steer the agent" : "Queue a message")}
+            aria-label="Message"
+            className="max-h-52 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-sm leading-relaxed outline-none [field-sizing:content] placeholder:text-faint-foreground"
+          />
+        </SlashMenu>
         {/* In a narrow pane the menus give way, their labels truncating, and the send button stays. */}
         <div className="flex min-w-0 items-center gap-0.5 p-2">
-          <input ref={filePicker} type="file" multiple hidden onChange={(event) => (attach(intakeFiles([...(event.target.files ?? [])])), (event.target.value = ""))} />
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" title="Attach files" onClick={() => filePicker.current?.click()} className="text-muted-foreground">
-            <Paperclip />
-          </Button>
+          {/* Always empty: each pick hands its files to the draft, which holds them from then on. */}
+          <FileInput multiple value={NO_FILES} onValueChange={(files) => attach(intakeFiles(files))}>
+            <FileInputTrigger aria-label="Attach files" title="Attach files" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground")}>
+              <Paperclip />
+            </FileInputTrigger>
+          </FileInput>
           <ModelMenu agentId={agentId} canChangeAgent={canChangeAgent} options={options} model={model} />
           <EffortMenu agentId={agentId} model={model} effort={selection.effort} />
           <AccessMenu access={selection.access} offered={options?.accessModes ?? [selection.access]} />
@@ -249,10 +257,10 @@ function CompactFirstToggle({ tokens, keep, onToggle }: CompactFirstToggleProps)
     ? `Sending with the full ${size} tokens of history, which are no longer cached. Click to compact first.`
     : `This thread's cache has expired. Summarize ${size} tokens of history, then send. Click to keep the full history.`;
   return (
-    <Button type="button" variant={keep ? "ghost" : "secondary"} size="sm" aria-pressed={!keep} title={title} onClick={onToggle} className="px-2 text-muted-foreground">
+    <Toggle pressed={!keep} onPressedChange={onToggle} title={title} className={cn(buttonVariants({ variant: keep ? "ghost" : "secondary", size: "sm" }), "px-2 text-muted-foreground")}>
       <Minimize2 className="size-3.5" />
       {keep ? "Keep history" : `Compact ${size}`}
-    </Button>
+    </Toggle>
   );
 }
 
@@ -272,14 +280,13 @@ function AttachmentTray({ attachments, onRemove }: { readonly attachments: reado
       {attachments.map((attachment) => (
         <li key={attachment.path} title={attachment.path} className={cn("group/attachment relative flex h-12 items-center overflow-hidden rounded-lg border text-xs text-muted-foreground", !attachment.previewUrl && "max-w-56 px-3")}>
           {attachment.previewUrl ? <img src={attachment.previewUrl} alt={attachment.name} className="size-12 object-cover" /> : <span className="truncate">{attachment.name}</span>}
-          <button
-            type="button"
+          <UnstyledButton
             aria-label={`Remove ${attachment.name}`}
             onClick={() => onRemove(attachment.path)}
             className="absolute top-0.5 right-0.5 flex size-4 cursor-pointer items-center justify-center rounded-full bg-foreground text-background opacity-0 outline-none group-hover/attachment:opacity-100 focus-visible:opacity-100"
           >
             <X className="size-3" />
-          </button>
+          </UnstyledButton>
         </li>
       ))}
     </ul>

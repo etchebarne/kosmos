@@ -1,9 +1,9 @@
 import type { PaneNode, Split, Workspace } from "@kosmos/contracts";
-import { useRef } from "react";
+import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import { useState } from "react";
 import { cn } from "@/lib/class-names";
 import { editLayout } from "../../lib/workspace-commands.ts";
 import { PaneView } from "./PaneView.tsx";
-import { useSplitDrag } from "./use-split-drag.ts";
 
 /** The workspace in view: its panes, split as they were left. */
 export function WorkspaceView({ workspace }: { readonly workspace: Workspace }) {
@@ -19,45 +19,39 @@ function NodeView({ node, workspace }: { readonly node: PaneNode; readonly works
   return <SplitView split={node} workspace={workspace} />;
 }
 
+/** Neither side is dragged narrower than this, unless the whole split is. */
+const MIN_SIDE = "240px";
+
+/**
+ * Two sides and the hairline between them. A drag shows live and is kept only on release, so it's
+ * one change to the layout, not one per frame. Double-clicking the line evens the sides out.
+ */
 function SplitView({ split, workspace }: { readonly split: Split; readonly workspace: Workspace }) {
-  const container = useRef<HTMLDivElement>(null);
-  const { ratio, start } = useSplitDrag(split, container);
+  const [dragged, setDragged] = useState<readonly number[] | null>(null);
   const row = split.axis === "row";
+  const resize = (ratio: number) => editLayout({ type: "resize", splitId: split.id, ratio });
   return (
-    <div ref={container} className={cn("flex min-h-0 min-w-0 flex-1", row ? "flex-row" : "flex-col")}>
-      {/* Shares of what the divider leaves, so the two sides never add up to more than the split. */}
-      <div className="flex min-h-0 min-w-0 overflow-hidden" style={{ flex: `${ratio} 1 0` }}>
+    <Resizable
+      orientation={row ? "horizontal" : "vertical"}
+      layout={[...(dragged ?? [split.ratio * 100, (1 - split.ratio) * 100])]}
+      onLayoutChange={setDragged}
+      onLayoutCommit={([first]) => (setDragged(null), first !== undefined && resize(first / 100))}
+      className={cn("flex min-h-0 min-w-0 flex-1", row ? "flex-row" : "flex-col")}
+    >
+      <ResizablePanel minSize={MIN_SIDE} className="flex min-h-0 min-w-0 overflow-hidden">
         <NodeView node={split.first} workspace={workspace} />
-      </div>
-      <Divider row={row} onPointerDown={start} onReset={() => editLayout({ type: "resize", splitId: split.id, ratio: 0.5 })} />
-      <div className="flex min-h-0 min-w-0 overflow-hidden" style={{ flex: `${1 - ratio} 1 0` }}>
-        <NodeView node={split.second} workspace={workspace} />
-      </div>
-    </div>
-  );
-}
-
-interface DividerProps {
-  readonly row: boolean;
-  onPointerDown(event: React.PointerEvent<HTMLElement>): void;
-  onReset(): void;
-}
-
-/** A hairline between the two sides, with a wider grab area around it. Double-click evens them out. */
-function Divider({ row, onPointerDown, onReset }: DividerProps) {
-  return (
-    <div className={cn("relative z-20 shrink-0 bg-border", row ? "w-px" : "h-px")}>
-      <button
-        type="button"
-        tabIndex={-1}
+      </ResizablePanel>
+      <ResizableHandle
         aria-label="Resize panes"
-        onPointerDown={onPointerDown}
-        onDoubleClick={onReset}
+        onDoubleClick={() => resize(0.5)}
         className={cn(
-          "absolute touch-none after:absolute hover:after:bg-ring",
-          row ? "inset-y-0 -left-1.5 w-3 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2" : "inset-x-0 -top-1.5 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2",
+          "relative z-20 shrink-0 bg-border outline-none after:absolute focus-visible:after:bg-ring data-hovering:after:bg-ring data-dragging:after:bg-ring",
+          row ? "w-px cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2" : "h-px cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2",
         )}
       />
-    </div>
+      <ResizablePanel minSize={MIN_SIDE} className="flex min-h-0 min-w-0 overflow-hidden">
+        <NodeView node={split.second} workspace={workspace} />
+      </ResizablePanel>
+    </Resizable>
   );
 }

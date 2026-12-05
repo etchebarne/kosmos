@@ -3,7 +3,7 @@ import { ChevronRight, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/class-names";
 import { useAgentName } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
-import { DropdownMenuItem } from "../ui/dropdown-menu.tsx";
+import { MenuItem } from "../ui/menu.tsx";
 import { pickSpotlight, useUsagePicks } from "./usage-picks.ts";
 import { TONE_TEXT, UsageBar } from "./UsageMeter.tsx";
 import { UsageSpotlight } from "./UsageSpotlight.tsx";
@@ -36,16 +36,16 @@ export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }
     <div className="w-full text-xs">
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
         <span className="text-label leading-5 font-semibold text-foreground">Usage</span>
-        <DropdownMenuItem
-          closeOnClick={false}
-          onClick={onRefresh}
+        <MenuItem
+          closeOnSelect={false}
+          onSelect={onRefresh}
           aria-label="Refresh usage"
           title="Refresh usage data"
           // The glyph, not its hover box, lines up with the numbers below.
           className="-mr-1 size-5 justify-center p-0 text-muted-foreground"
         >
           <RefreshCw className={cn("size-3", refreshing && "animate-spin")} />
-        </DropdownMenuItem>
+        </MenuItem>
       </div>
       {featured ? <UsageSpotlight usage={featured} now={now} /> : <div className="border-t border-border" />}
       <div className="pt-0.5 pb-1.5">
@@ -54,10 +54,10 @@ export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }
         ))}
       </div>
       <div className="border-t border-border" />
-      <DropdownMenuItem onClick={onManageAgents} className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-label text-foreground">
+      <MenuItem onSelect={onManageAgents} className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-label text-foreground">
         Manage Agents…
         <ChevronRight className="size-3.5 text-muted-foreground" />
-      </DropdownMenuItem>
+      </MenuItem>
     </div>
   );
 }
@@ -82,9 +82,9 @@ function UsageRow({ usage, now, featured }: { readonly usage: ProviderUsage; rea
     );
   }
   return (
-    <DropdownMenuItem
-      closeOnClick={false}
-      onClick={() => pickSpotlight(usage.provider)}
+    <MenuItem
+      closeOnSelect={false}
+      onSelect={() => pickSpotlight(usage.provider)}
       aria-current={featured || undefined}
       className={cn(
         ROW,
@@ -104,6 +104,6 @@ function UsageRow({ usage, now, featured }: { readonly usage: ProviderUsage; rea
       <span className={cn("text-right text-xs font-medium tabular-nums", TONE_TEXT[usageTone(window.usedPercent)])}>
         {wholePercent(window.usedPercent)}%
       </span>
-    </DropdownMenuItem>
+    </MenuItem>
   );
 }

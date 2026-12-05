@@ -4,22 +4,23 @@ import type { ReactNode } from "react";
 import { useAgents } from "../../stores/agents-store.ts";
 import { useSettings } from "../../stores/settings-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
-import { Button } from "../ui/button.tsx";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu.tsx";
+import { cn } from "@/lib/class-names";
+import { buttonVariants } from "../ui/button.tsx";
+import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "../ui/menu.tsx";
 import { ACCESS_MODES } from "./composer-selection.ts";
 
 /** A quiet control in the composer's footer that opens a menu. */
-export function ComposerMenu({ label, trigger, children, disabled }: { readonly label: string; readonly trigger: ReactNode; readonly children: ReactNode; readonly disabled?: boolean }) {
+export function ComposerMenu({ label, trigger, children, disabled = false }: { readonly label: string; readonly trigger: ReactNode; readonly children: ReactNode; readonly disabled?: boolean }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm" aria-label={label} title={label} disabled={disabled} className="min-w-0 shrink px-2 text-muted-foreground" />}>
+    <Menu>
+      <MenuTrigger aria-label={label} title={label} disabled={disabled} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-w-0 shrink px-2 text-muted-foreground")}>
         {trigger}
         <ChevronDown className="size-3 shrink-0 opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" className="w-auto max-w-80 min-w-48">
+      </MenuTrigger>
+      <MenuContent side="top" className="w-auto max-w-80 min-w-48">
         {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -50,27 +51,27 @@ export function ModelMenu({ agentId, canChangeAgent, options, model }: ModelMenu
     >
       {canChangeAgent && (
         <>
-          <DropdownMenuRadioGroup value={agentId} onValueChange={(value) => update({ chat: { agent: value as AgentId } })}>
+          <MenuRadioGroup value={agentId} onValueChange={(value) => update({ chat: { agent: value as AgentId } })}>
             {agents.map((candidate) => (
-              <DropdownMenuRadioItem key={candidate.id} value={candidate.id} disabled={candidate.readiness !== "ready"} closeOnClick={false}>
+              <MenuRadioItem key={candidate.id} value={candidate.id} disabled={candidate.readiness !== "ready"} closeOnSelect={false}>
                 <AgentLogo agentId={candidate.id} size={14} />
                 {candidate.name}
-              </DropdownMenuRadioItem>
+              </MenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
+          </MenuRadioGroup>
+          <MenuSeparator />
         </>
       )}
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>{options ? (options.models.length > 0 ? "Model" : "The agent's own default model") : "Asking for models…"}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={model?.id ?? ""} onValueChange={(value) => update({ chat: { models: { ...chat.models, [agentId]: value as string } } })}>
+      <MenuGroup>
+        <MenuGroupLabel>{options ? (options.models.length > 0 ? "Model" : "The agent's own default model") : "Asking for models…"}</MenuGroupLabel>
+        <MenuRadioGroup value={model?.id ?? ""} onValueChange={(value) => update({ chat: { models: { ...chat.models, [agentId]: value } } })}>
           {options?.models.map((candidate) => (
-            <DropdownMenuRadioItem key={candidate.id} value={candidate.id} title={candidate.description ?? undefined}>
+            <MenuRadioItem key={candidate.id} value={candidate.id} title={candidate.description ?? undefined}>
               {candidate.name}
-            </DropdownMenuRadioItem>
+            </MenuRadioItem>
           ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuGroup>
+        </MenuRadioGroup>
+      </MenuGroup>
     </ComposerMenu>
   );
 }
@@ -89,17 +90,17 @@ export function EffortMenu({ agentId, model, effort }: { readonly agentId: Agent
   };
   return (
     <ComposerMenu label="Reasoning effort" trigger={<span className="truncate">{model.efforts.find((candidate) => candidate.id === effort)?.name ?? "Default"}</span>}>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Reasoning</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={effort ?? DEFAULT_EFFORT} onValueChange={(value) => choose(value as string)}>
-          <DropdownMenuRadioItem value={DEFAULT_EFFORT}>Default</DropdownMenuRadioItem>
+      <MenuGroup>
+        <MenuGroupLabel>Reasoning</MenuGroupLabel>
+        <MenuRadioGroup value={effort ?? DEFAULT_EFFORT} onValueChange={choose}>
+          <MenuRadioItem value={DEFAULT_EFFORT}>Default</MenuRadioItem>
           {model.efforts.map((candidate) => (
-            <DropdownMenuRadioItem key={candidate.id} value={candidate.id}>
+            <MenuRadioItem key={candidate.id} value={candidate.id}>
               {candidate.name}
-            </DropdownMenuRadioItem>
+            </MenuRadioItem>
           ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuGroup>
+        </MenuRadioGroup>
+      </MenuGroup>
     </ComposerMenu>
   );
 }
@@ -117,16 +118,16 @@ export function AccessMenu({ access, offered }: { readonly access: AccessMode; r
         </>
       }
     >
-      <DropdownMenuRadioGroup value={access} onValueChange={(value) => update({ chat: { access: value as AccessMode } })}>
+      <MenuRadioGroup value={access} onValueChange={(value) => update({ chat: { access: value as AccessMode } })}>
         {offered.map((mode) => (
-          <DropdownMenuRadioItem key={mode} value={mode} className="items-start">
+          <MenuRadioItem key={mode} value={mode} className="items-start">
             <span className="flex flex-col">
               {ACCESS_MODES[mode].label}
               <span className="text-xs text-muted-foreground">{ACCESS_MODES[mode].detail}</span>
             </span>
-          </DropdownMenuRadioItem>
+          </MenuRadioItem>
         ))}
-      </DropdownMenuRadioGroup>
+      </MenuRadioGroup>
     </ComposerMenu>
   );
 }

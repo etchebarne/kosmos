@@ -1,5 +1,5 @@
 import type { ForecastedWindow, ProviderUsage } from "@kosmos/contracts";
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { MenuRadioGroup, MenuRadioItem } from "@ui-sdk/react/menu";
 import { cn } from "@/lib/class-names";
 import { useAgentName } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
@@ -58,22 +58,22 @@ function WindowPicker({ usage, shown }: { readonly usage: ProviderUsage; readonl
     return <span className="flex h-5.5 items-center text-caption text-muted-foreground">{windowTitle(shown.windowMinutes)} limit</span>;
   }
   return (
-    <MenuPrimitive.RadioGroup
+    <MenuRadioGroup
       aria-label="Limit shown"
-      value={shown.windowMinutes}
-      onValueChange={(minutes: number) => pickWindow(usage.provider, minutes)}
+      value={String(shown.windowMinutes)}
+      onValueChange={(minutes) => pickWindow(usage.provider, Number(minutes))}
       className="flex h-5.5 rounded-md p-0.5 depth-well"
     >
       {usage.windows.map((window) => (
-        <MenuPrimitive.RadioItem
+        <MenuRadioItem
           key={window.windowMinutes}
-          value={window.windowMinutes}
-          closeOnClick={false}
+          value={String(window.windowMinutes)}
+          closeOnSelect={false}
           className="flex h-4.5 cursor-pointer items-center rounded-sm px-2 text-caption text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring data-checked:text-foreground data-checked:depth-control"
         >
           {windowTitle(window.windowMinutes)}
-        </MenuPrimitive.RadioItem>
+        </MenuRadioItem>
       ))}
-    </MenuPrimitive.RadioGroup>
+    </MenuRadioGroup>
   );
 }

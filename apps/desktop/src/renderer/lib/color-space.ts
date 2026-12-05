@@ -1,7 +1,7 @@
 /*
- * Conversions between `#rrggbb`, OKLCH (for deriving palettes: equal steps in its lightness look
- * equal) and HSV (for the picker's square). sRGB only; anything out of gamut is pulled back in by
- * reducing chroma, which keeps the lightness and hue the user asked for.
+ * Conversions between `#rrggbb` and OKLCH, for deriving palettes: equal steps in its lightness look
+ * equal. sRGB only; anything out of gamut is pulled back in by reducing chroma, which keeps the
+ * lightness and hue the user asked for.
  */
 
 export interface Oklch {
@@ -11,15 +11,6 @@ export interface Oklch {
   readonly c: number;
   /** degrees, 0 to 360 */
   readonly h: number;
-}
-
-export interface Hsv {
-  /** degrees, 0 to 360 */
-  readonly h: number;
-  /** 0 to 1 */
-  readonly s: number;
-  /** 0 to 1 */
-  readonly v: number;
 }
 
 type Rgb = readonly [number, number, number];
@@ -70,30 +61,6 @@ export function oklchToHex(color: Oklch): string {
     else high = middle;
   }
   return linearToHex(oklchToLinear({ ...target, c: low }));
-}
-
-export function hexToHsv(hex: string): Hsv {
-  const [r, g, b] = hexToRgb(hex);
-  const max = Math.max(r, g, b);
-  const delta = max - Math.min(r, g, b);
-  let hue = 0;
-  if (delta > 0) {
-    if (max === r) hue = ((g - b) / delta) % 6;
-    else if (max === g) hue = (b - r) / delta + 2;
-    else hue = (r - g) / delta + 4;
-  }
-  return { h: (hue * 60 + 360) % 360, s: max === 0 ? 0 : delta / max, v: max };
-}
-
-export function hsvToHex({ h, s, v }: Hsv): string {
-  const chroma = v * s;
-  const sector = (((h % 360) + 360) % 360) / 60;
-  const x = chroma * (1 - Math.abs((sector % 2) - 1));
-  const [r, g, b] =
-    sector < 1 ? [chroma, x, 0] : sector < 2 ? [x, chroma, 0] : sector < 3 ? [0, chroma, x]
-    : sector < 4 ? [0, x, chroma] : sector < 5 ? [x, 0, chroma] : [chroma, 0, x];
-  const m = v - chroma;
-  return rgbToHex([r + m, g + m, b + m]);
 }
 
 function oklchToLinear({ l, c, h }: Oklch): Rgb {

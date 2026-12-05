@@ -1,4 +1,5 @@
 import type { Appearance, ColorScheme, Corners, InterfaceFont, Surfaces, ThemeColors } from "@kosmos/contracts";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/class-names";
@@ -6,7 +7,7 @@ import { resolveMode } from "../../lib/appearance.ts";
 import { neutralScale, type ThemeMode, themePalette } from "../../lib/palette.ts";
 import { sameColors, THEME_PRESETS, type ThemePreset } from "../../lib/theme-presets.ts";
 import { useSettings } from "../../stores/settings-store.ts";
-import { Choice, ChoiceGroup, SegmentedChoices, segmentClass } from "./ChoiceGroup.tsx";
+import { Choice, ChoiceGroup, SegmentedChoice, SegmentedChoices } from "./ChoiceGroup.tsx";
 import { ColorField } from "./ColorField.tsx";
 import { Field } from "./Field.tsx";
 
@@ -53,10 +54,10 @@ export function AppearanceSettings() {
       <Field label="Mode">
         <SegmentedChoices label="Mode" value={appearance.scheme} onChange={(scheme) => change({ scheme })}>
           {SCHEMES.map(({ id, label, icon: Icon }) => (
-            <Choice key={id} value={id} className={cn(segmentClass, "gap-2")}>
+            <SegmentedChoice key={id} value={id} className="gap-2">
               <Icon className="size-4" />
               {label}
-            </Choice>
+            </SegmentedChoice>
           ))}
         </SegmentedChoices>
       </Field>
@@ -92,9 +93,9 @@ export function AppearanceSettings() {
       <Field label="Interface font">
         <SegmentedChoices label="Interface font" value={appearance.font} onChange={(font) => change({ font })}>
           {FONTS.map(({ id, label, family }) => (
-            <Choice key={id} value={id} className={segmentClass}>
+            <SegmentedChoice key={id} value={id}>
               <span style={{ fontFamily: family }}>{label}</span>
-            </Choice>
+            </SegmentedChoice>
           ))}
         </SegmentedChoices>
       </Field>
@@ -103,18 +104,18 @@ export function AppearanceSettings() {
         <Field label="Corners">
           <SegmentedChoices label="Corners" value={appearance.corners} onChange={(corners) => change({ corners })}>
             {CORNERS.map(({ id, label }) => (
-              <Choice key={id} value={id} className={segmentClass}>
+              <SegmentedChoice key={id} value={id}>
                 {label}
-              </Choice>
+              </SegmentedChoice>
             ))}
           </SegmentedChoices>
         </Field>
         <Field label="Surfaces">
           <SegmentedChoices label="Surfaces" value={appearance.surfaces} onChange={(surfaces) => change({ surfaces })}>
             {SURFACES.map(({ id, label }) => (
-              <Choice key={id} value={id} className={segmentClass}>
+              <SegmentedChoice key={id} value={id}>
                 {label}
-              </Choice>
+              </SegmentedChoice>
             ))}
           </SegmentedChoices>
         </Field>
@@ -142,14 +143,14 @@ function ColorsEditor({ appearance, onChange }: ColorsEditorProps) {
       aside={
         <SegmentedChoices label="Appearance to edit" value={mode} onChange={(next) => setMode(next)}>
           {MODES.map(({ id, label }) => (
-            <Choice key={id} value={id} className={segmentClass}>
+            <SegmentedChoice key={id} value={id}>
               {label}
-            </Choice>
+            </SegmentedChoice>
           ))}
         </SegmentedChoices>
       }
     >
-      <div className="divide-y rounded-xl border px-4 depth-surface">
+      <Collapsible open={more} onOpenChange={setMore} className="divide-y rounded-xl border px-4 depth-surface">
         <ColorField label="Background" value={colors.background} onChange={(background) => set({ background })} />
         <ColorField
           label="Accent"
@@ -157,42 +158,35 @@ function ColorsEditor({ appearance, onChange }: ColorsEditorProps) {
           value={colors.accent}
           onChange={(accent) => set({ accent })}
         />
-        {more && (
-          <>
-            <ColorField
-              label="Surface"
-              description="Cards and panels."
-              value={colors.surface}
-              derived={scale[mode === "dark" ? 1 : 0]!}
-              onChange={(surface) => set({ surface })}
-              onReset={() => set({ surface: null })}
-            />
-            <ColorField
-              label="Text"
-              value={colors.text}
-              derived={scale[11]!}
-              onChange={(text) => set({ text })}
-              onReset={() => set({ text: null })}
-            />
-            <ColorField
-              label="Border"
-              value={colors.border}
-              derived={scale[5]!}
-              onChange={(border) => set({ border })}
-              onReset={() => set({ border: null })}
-            />
-          </>
-        )}
-        <button
-          type="button"
-          aria-expanded={more}
-          className="flex w-full items-center gap-1.5 py-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
-          onClick={() => setMore(!more)}
-        >
-          <ChevronDown className={cn("size-4 transition-transform duration-200 ease-out-strong", more && "rotate-180")} />
+        <CollapsiblePanel className="divide-y">
+          <ColorField
+            label="Surface"
+            description="Cards and panels."
+            value={colors.surface}
+            derived={scale[mode === "dark" ? 1 : 0]!}
+            onChange={(surface) => set({ surface })}
+            onReset={() => set({ surface: null })}
+          />
+          <ColorField
+            label="Text"
+            value={colors.text}
+            derived={scale[11]!}
+            onChange={(text) => set({ text })}
+            onReset={() => set({ text: null })}
+          />
+          <ColorField
+            label="Border"
+            value={colors.border}
+            derived={scale[5]!}
+            onChange={(border) => set({ border })}
+            onReset={() => set({ border: null })}
+          />
+        </CollapsiblePanel>
+        <CollapsibleTrigger className="group/more flex w-full items-center gap-1.5 py-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground">
+          <ChevronDown className="size-4 transition-transform duration-200 ease-out-strong group-data-open/more:rotate-180" />
           {more ? "Fewer colors" : "More colors"}
-        </button>
-      </div>
+        </CollapsibleTrigger>
+      </Collapsible>
     </Field>
   );
 }

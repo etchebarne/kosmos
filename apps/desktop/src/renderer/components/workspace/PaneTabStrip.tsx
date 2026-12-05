@@ -1,4 +1,5 @@
 import type { Pane } from "@kosmos/contracts";
+import { Tabs, TabsList } from "@ui-sdk/react/tabs";
 import { Plus } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { editLayout, openNewThread } from "../../lib/workspace-commands.ts";
@@ -36,18 +37,24 @@ export function PaneTabStrip({ pane, focused }: { readonly pane: Pane; readonly 
       onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && setDropIndex(null)}
       onDrop={onDrop}
     >
-      <div ref={list} role="tablist" aria-label="Tabs" className="flex min-w-0 items-stretch overflow-x-auto [scrollbar-width:none]">
-        {pane.tabs.map((tab, index) => (
-          <PaneTab
-            key={tab.id}
-            tab={tab}
-            paneId={pane.id}
-            selected={tab.id === pane.activeTabId}
-            focused={focused}
-            drop={dropIndex === index ? "before" : dropIndex === pane.tabs.length && index === pane.tabs.length - 1 ? "after" : null}
-          />
-        ))}
-      </div>
+      <Tabs
+        value={pane.activeTabId}
+        activation="manual"
+        onValueChange={(tabId) => tabId && editLayout({ type: "activate", tabId })}
+        className="flex min-w-0"
+      >
+        <TabsList ref={list} aria-label="Tabs" className="flex min-w-0 items-stretch overflow-x-auto [scrollbar-width:none]">
+          {pane.tabs.map((tab, index) => (
+            <PaneTab
+              key={tab.id}
+              tab={tab}
+              paneId={pane.id}
+              focused={focused}
+              drop={dropIndex === index ? "before" : dropIndex === pane.tabs.length && index === pane.tabs.length - 1 ? "after" : null}
+            />
+          ))}
+        </TabsList>
+      </Tabs>
       <div className="flex shrink-0 items-center gap-0.5 px-1">
         <Button variant="ghost" size="icon-xs" aria-label="New thread" title="New thread (Ctrl+T)" onClick={() => openNewThread(pane.id)}>
           <Plus />

@@ -1,4 +1,5 @@
 import type { ForecastedWindow } from "@kosmos/contracts";
+import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
 import { cn } from "@/lib/class-names";
 import { type UsageTone, usageTone, wholePercent } from "./usage-presentation.ts";
 
@@ -39,31 +40,25 @@ export function UsageBar({ window, label, size, className }: UsageBarProps) {
   const projected = window.forecast ? wholePercent(window.forecast.projectedPercent) : used;
   const { track, stripes, fill } = SIZE[size];
   return (
-    <span
-      role="meter"
-      aria-label={label}
-      aria-valuenow={used}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className={cn("relative block overflow-hidden rounded-full depth-well", track, className)}
-    >
-      {projected > used && (
-        <span
-          aria-hidden
-          className={cn("absolute inset-y-0 left-0 rounded-full tone-stripes transition-[width] duration-500 ease-out", TONE[usageTone(projected)], stripes)}
-          style={{ width: `${projected}%` }}
-        />
-      )}
-      <span
-        // Never thinner than it is tall, so a small share still reads as a bar rather than a dot.
-        className={cn(
-          "fill-in relative block h-full min-w-[calc(var(--spacing)*2)] rounded-full tone-fill transition-[width] duration-500 ease-out",
-          TONE[tone],
-          fill,
-          used === 0 && "hidden",
+    <Meter value={used} min={0} max={100} aria-label={label} className={cn("block", className)}>
+      <MeterTrack className={cn("relative block overflow-hidden rounded-full depth-well", track)}>
+        {projected > used && (
+          <span
+            aria-hidden
+            className={cn("absolute inset-y-0 left-0 rounded-full tone-stripes transition-[width] duration-500 ease-out", TONE[usageTone(projected)], stripes)}
+            style={{ width: `${projected}%` }}
+          />
         )}
-        style={{ width: `${used}%` }}
-      />
-    </span>
+        <MeterIndicator
+          // Never thinner than it is tall, so a small share still reads as a bar rather than a dot.
+          className={cn(
+            "fill-in relative block h-full w-(--meter-value) min-w-[calc(var(--spacing)*2)] rounded-full tone-fill transition-[width] duration-500 ease-out",
+            TONE[tone],
+            fill,
+            used === 0 && "hidden",
+          )}
+        />
+      </MeterTrack>
+    </Meter>
   );
 }

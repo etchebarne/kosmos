@@ -1,7 +1,11 @@
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@ui-sdk/react/password-input";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/class-names";
 import { serverHost, useConnection } from "../../stores/connection-store.ts";
-import { Button } from "../ui/button.tsx";
-import { Input } from "../ui/input.tsx";
+import { Button, buttonVariants } from "../ui/button.tsx";
+import { Input, inputClass } from "../ui/input.tsx";
 
 /**
  * Names the Kosmos server this app uses: one kept running on another machine, or the one on this
@@ -34,14 +38,20 @@ export function ServerForm() {
           void move({ address, token });
         }}
       >
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Address
-          <Input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="home.example.com or 100.64.0.7:7717" autoCapitalize="off" spellCheck={false} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Token
-          <Input type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder="From server-token in the server's data folder" autoComplete="off" />
-        </label>
+        <Field className="flex flex-col gap-1.5">
+          <FieldLabel className="text-sm font-medium">Address</FieldLabel>
+          <Input value={address} onValueChange={setAddress} placeholder="home.example.com or 100.64.0.7:7717" autoCapitalize="off" spellCheck={false} />
+        </Field>
+        <Field className="flex flex-col gap-1.5">
+          <FieldLabel className="text-sm font-medium">Token</FieldLabel>
+          <PasswordInput value={token} onValueChange={setToken} autoComplete="off" className="group/password relative">
+            <PasswordInputControl placeholder="From server-token in the server's data folder" className={cn(inputClass, "pr-9")} />
+            <PasswordInputToggle className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "absolute top-1 right-1 text-muted-foreground")}>
+              <Eye className="group-data-visible/password:hidden" />
+              <EyeOff className="hidden group-data-visible/password:block" />
+            </PasswordInputToggle>
+          </PasswordInput>
+        </Field>
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={busy || !address.trim() || !token.trim()}>
             Connect

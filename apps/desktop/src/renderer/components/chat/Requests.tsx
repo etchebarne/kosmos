@@ -1,7 +1,7 @@
 import type { ApprovalOption, ApprovalRequest, ChatResponse, Question, QuestionRequest } from "@kosmos/contracts";
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/class-names";
 import { Button } from "../ui/button.tsx";
 
 const OPTION_VARIANT: Readonly<Record<ApprovalOption["intent"], "default" | "secondary" | "ghost">> = { allow: "default", allowAlways: "secondary", deny: "ghost" };
@@ -99,13 +99,11 @@ export function QuestionPanel({ flow }: { readonly flow: QuestionFlow }) {
         )}
       </div>
       {question.options.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <ToggleGroup aria-label={question.question} orientation="vertical" multiple={question.multiSelect} value={[...flow.chosen]} className="flex flex-col gap-1">
           {question.options.map((option, optionIndex) => (
-            <li key={option.label}>
-              <Choice number={optionIndex + 1} label={option.label} description={option.description} selected={flow.chosen.includes(option.label)} onToggle={() => flow.pick(option.label)} />
-            </li>
+            <Choice key={option.label} number={optionIndex + 1} label={option.label} description={option.description} onToggle={() => flow.pick(option.label)} />
           ))}
-        </ul>
+        </ToggleGroup>
       )}
     </div>
   );
@@ -136,24 +134,20 @@ interface ChoiceProps {
   readonly number: number;
   readonly label: string;
   readonly description: string | null;
-  readonly selected: boolean;
   onToggle(): void;
 }
 
-function Choice({ number, label, description, selected, onToggle }: ChoiceProps) {
+/** Pressed while it's among the answers so far, which the group's value holds and `onToggle` keeps. */
+function Choice({ number, label, description, onToggle }: ChoiceProps) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onToggle}
-      className={cn(
-        "flex w-full cursor-pointer items-baseline gap-2.5 rounded-md border px-2.5 py-1.5 text-left text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
-        selected ? "border-primary bg-accent text-foreground" : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-      )}
+    <Toggle
+      value={label}
+      onPressedChange={onToggle}
+      className="flex w-full cursor-pointer items-baseline gap-2.5 rounded-md border border-transparent px-2.5 py-1.5 text-left text-sm text-muted-foreground outline-none select-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-pressed:border-primary data-pressed:bg-accent data-pressed:text-foreground"
     >
       {number <= 9 && <kbd className="font-mono text-xs text-faint-foreground">{number}</kbd>}
       <span className="shrink-0 text-foreground">{label}</span>
       {description && <span className="min-w-0 truncate text-xs">{description}</span>}
-    </button>
+    </Toggle>
   );
 }
