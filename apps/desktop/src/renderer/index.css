@@ -60,6 +60,8 @@
   --color-ring: var(--ring);
   --color-knob: var(--knob);
   --color-backdrop: var(--backdrop);
+  --color-chip-image: var(--chip-image);
+  --color-chip-file: var(--chip-file);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

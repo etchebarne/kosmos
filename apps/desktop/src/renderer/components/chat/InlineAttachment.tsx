@@ -1,6 +1,7 @@
 import { FileText, Image } from "lucide-react";
+import { cn } from "@/lib/class-names";
 import type { ReferenceKind } from "../../lib/attachment-reference.ts";
-import { formatFileSize } from "./chat-presentation.ts";
+import { formatFileSize, middleTruncate } from "./chat-presentation.ts";
 
 interface InlineAttachmentProps {
   readonly kind: ReferenceKind;
@@ -10,14 +11,14 @@ interface InlineAttachmentProps {
   readonly size?: number | null;
 }
 
-/** An attachment where a prompt points at it, sitting in the line like a word. */
+/** An attachment where a prompt points at it: a colored word in the line, sized to the text around it. */
 export function InlineAttachment({ kind, name, previewUrl = null, size = null }: InlineAttachmentProps) {
   const Icon = kind === "image" ? Image : FileText;
   return (
-    <span className="inline-flex max-w-64 items-center gap-1 rounded-md bg-muted px-1.5 align-bottom text-xs leading-5 text-foreground">
-      {previewUrl ? <img src={previewUrl} alt="" className="size-3.5 shrink-0 rounded-xs object-cover" /> : <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
-      <span className="truncate">{name}</span>
-      {size !== null && <span className="shrink-0 text-muted-foreground">{formatFileSize(size)}</span>}
+    <span className={cn("inline-flex max-w-full items-baseline gap-1 font-medium", kind === "image" ? "text-chip-image" : "text-chip-file")}>
+      {previewUrl ? <img src={previewUrl} alt="" className="size-[1em] shrink-0 self-center rounded-xs object-cover" /> : <Icon className="size-[1em] shrink-0 self-center" />}
+      <span className="min-w-0 truncate">{middleTruncate(name)}</span>
+      {size !== null && <span className="shrink-0 text-caption">{formatFileSize(size)}</span>}
     </span>
   );
 }

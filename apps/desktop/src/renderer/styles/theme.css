@@ -45,6 +45,10 @@
   /* The dimming behind a modal. */
   --backdrop: var(--black-a2);
 
+  /* Attachments named in a prompt, as colored words: images and other files apart at a glance. */
+  --chip-image: var(--blue-11);
+  --chip-file: var(--teal-11);
+
   --chart-1: var(--neutral-11);
   --chart-2: var(--success-9);
   --chart-3: var(--warning-9);

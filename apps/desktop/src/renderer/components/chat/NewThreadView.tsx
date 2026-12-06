@@ -5,11 +5,13 @@ import { type OutgoingMessage, useChats } from "../../stores/chat-store.ts";
 import { newThreadDraft, useDrafts } from "../../stores/drafts-store.ts";
 import { useSettings } from "../../stores/settings-store.ts";
 import { History } from "lucide-react";
+import { useState } from "react";
 import { useThreadPicker } from "../../stores/thread-picker-store.ts";
 import { Composer } from "../composer/Composer.tsx";
 import { Button } from "../ui/button.tsx";
 import { BranchMenu } from "../composer/BranchMenu.tsx";
 import { Centered, COLUMN } from "./chat-layout.tsx";
+import { greeting } from "./greeting.ts";
 import { UserMessage } from "./MessageItems.tsx";
 
 interface NewThreadViewProps {
@@ -25,6 +27,8 @@ export function NewThreadView({ tabId, workspace }: NewThreadViewProps) {
   const draftKey = newThreadDraft(tabId);
   const starting = useChats((state) => state.starting[draftKey]);
   const startError = useChats((state) => state.startErrors[draftKey]);
+  // Picked once, so the question doesn't change under the user while the tab is open.
+  const [question] = useState(() => greeting(new Date(), tabId));
   if (!chat) return null;
   const agent = agents.find((candidate) => candidate.id === chat.agent);
 
@@ -51,7 +55,7 @@ export function NewThreadView({ tabId, workspace }: NewThreadViewProps) {
   return (
     <Centered>
       <div className={`${COLUMN} flex flex-col gap-6`}>
-        <h1 className="text-center text-heading font-medium tracking-tight select-none">What should we work on?</h1>
+        <h1 className="text-center text-heading font-medium tracking-tight select-none">{question}</h1>
         {startError && <p role="alert" className="text-center text-sm text-destructive-foreground">{startError}</p>}
         <Composer
           draftKey={draftKey}

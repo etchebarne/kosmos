@@ -42,6 +42,7 @@ export function caretContext(prompt: TokenInputController): CaretContext | null 
 
 /** References put at the caret, or the end while the editor is unfocused, spaced off the words around them. */
 export function insertReferences(prompt: TokenInputController, references: readonly Reference[]): void {
+  if (references.length === 0) return;
   const caret = caretContext(prompt);
   const before = caret?.before ?? offsetText(prompt.getValue());
   const lead = before === "" || /\s$/.test(before) ? [] : [" "];

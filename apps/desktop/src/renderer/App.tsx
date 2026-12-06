@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { WorkspaceScreen } from "./components/workspace/WorkspaceScreen.tsx";
+import { useMiddleClickPasteGuard } from "./lib/middle-click-paste.ts";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen.tsx";
 import { WelcomeScreen } from "./components/onboarding/WelcomeScreen.tsx";
 import { ServerUnreachableScreen } from "./components/server/ServerUnreachableScreen.tsx";
@@ -13,6 +14,7 @@ export function App() {
   const [welcomed, setWelcomed] = useState(false);
 
   const waited = useWaitedForServer();
+  useMiddleClickPasteGuard();
 
   useEffect(() => {
     void useConnection.getState().load();

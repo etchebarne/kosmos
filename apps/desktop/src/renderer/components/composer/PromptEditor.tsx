@@ -69,7 +69,7 @@ export function PromptEditor({ prompt, draftKey, text, attachments, placeholder,
 
 function AttachmentToken({ token, attachment }: { readonly token: Token; readonly attachment: DraftAttachment | undefined }) {
   return (
-    <TokenInputToken className="mx-px rounded-md data-pending:opacity-60 data-selected:ring-2 data-selected:ring-ring">
+    <TokenInputToken className="rounded-xs data-pending:opacity-60 data-selected:bg-accent">
       <InlineAttachment kind={token.type as ReferenceKind} name={token.label} previewUrl={attachment?.previewUrl ?? null} size={attachment?.size ?? null} />
     </TokenInputToken>
   );

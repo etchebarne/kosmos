@@ -7,7 +7,7 @@ import { type DragEvent, type KeyboardEvent, type ReactNode, useCallback, useEff
 import { cn } from "@/lib/class-names";
 import { useChatOptions } from "../../stores/chat-options-store.ts";
 import type { OutgoingMessage } from "../../stores/chat-store.ts";
-import { sentAttachments, useDraft, useDrafts } from "../../stores/drafts-store.ts";
+import { sentAttachments, shelvedAttachments, useDraft, useDrafts } from "../../stores/drafts-store.ts";
 import { useSettings } from "../../stores/settings-store.ts";
 import { commandsKey, useSlashCommands } from "../../stores/slash-commands-store.ts";
 import { formatTokens } from "../chat/chat-presentation.ts";
@@ -111,10 +111,13 @@ export function Composer(props: ComposerProps) {
     (files: readonly File[]) => {
       if (files.length === 0) return;
       useDrafts.getState().prune(draftKey);
-      const taken = useDrafts.getState().drafts[draftKey]?.attachments.map((attachment) => attachment.name) ?? [];
-      const names = uniqueNames(files.map(fileName), taken);
-      // A file goes in where it's pasted or dropped, as part of the sentence.
-      insertReferences(prompt, files.map((file, index) => referenceTo({ name: names[index]!, mediaType: fileMediaType(file) })));
+      const draft = useDrafts.getState().drafts[draftKey];
+      const names = uniqueNames(files.map(fileName), draft?.attachments.map((attachment) => attachment.name) ?? []);
+      // A file goes in where it's pasted or dropped, as part of the sentence. An image goes on the
+      // shelf, and into the sentence too once there is one.
+      const writing = (draft?.text.trim() ?? "") !== "";
+      const references = files.map((file, index) => referenceTo({ name: names[index]!, mediaType: fileMediaType(file) }));
+      insertReferences(prompt, references.filter((reference) => reference.kind === "file" || writing));
       intakeFiles(files, names).then(
         (added) => useDrafts.getState().attach(draftKey, added),
         () => removeReferences(prompt, names),
@@ -205,7 +208,13 @@ export function Composer(props: ComposerProps) {
         onDrop={onDrop}
         className={cn("relative flex flex-col rounded-2xl depth-surface", dragging && "ring-2 ring-ring")}
       >
-        <AttachmentTray attachments={draft.attachments.filter((attachment) => !attachment.inline)} onRemove={(attachment) => useDrafts.getState().detach(draftKey, attachment.path)} />
+        <AttachmentTray
+          attachments={shelvedAttachments(draft)}
+          onRemove={(attachment) => {
+            removeReferences(prompt, [attachment.name]);
+            useDrafts.getState().detach(draftKey, attachment.path);
+          }}
+        />
         <PromptEditor
           prompt={prompt}
           draftKey={draftKey}

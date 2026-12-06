@@ -46,6 +46,14 @@ export function formatTokens(tokens: number): string {
   return `${(tokens / 1_000_000).toFixed(1)}M`;
 }
 
+/** A long file name cut in the middle, so its start and its extension both stay readable. */
+export function middleTruncate(name: string, max = 36): string {
+  const characters = Array.from(name);
+  if (characters.length <= max) return name;
+  const tail = Math.min(14, Math.floor((max - 1) / 2));
+  return `${characters.slice(0, max - 1 - tail).join("")}…${characters.slice(-tail).join("")}`;
+}
+
 /** A file's size the way file managers put it: 940 B, 11 KB, 2.4 MB. */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1_000) return `${bytes} B`;

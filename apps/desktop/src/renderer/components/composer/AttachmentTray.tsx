@@ -9,8 +9,8 @@ interface AttachmentTrayProps {
 }
 
 /**
- * What's attached to the draft outside its text, like files from a message written before references:
- * images as thumbnails, anything else as a card with its name and type.
+ * The shelf above the text: every image as a thumbnail, and any file that isn't in the text (one from
+ * a message written before references) as a card with its name and type.
  */
 export function AttachmentTray({ attachments, onRemove }: AttachmentTrayProps) {
   if (attachments.length === 0) return null;

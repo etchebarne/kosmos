@@ -1,5 +1,5 @@
 import type { ChatAttachment } from "@kosmos/contracts";
-import { parseReferences } from "../lib/attachment-reference.ts";
+import { isImage, parseReferences } from "../lib/attachment-reference.ts";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
@@ -16,7 +16,10 @@ export interface DraftAttachment extends ChatAttachment {
   readonly previewUrl: string | null;
   /** Bytes, when the file came from this window. */
   readonly size: number | null;
-  /** Put in the text as a reference, so it goes with the message only while that reference is still there. */
+  /**
+   * Put in the text as a reference. A file then goes with the message only while that reference is
+   * still there; an image stays on the shelf above the text either way, until it's removed there.
+   */
   readonly inline: boolean;
 }
 
@@ -69,10 +72,15 @@ export function draftOf(message: Pick<Draft, "text"> & { readonly attachments: r
   return { text: message.text, attachments: message.attachments.map((attachment) => ({ ...attachment, previewUrl: null, size: null, inline: named.has(attachment.name) })) };
 }
 
-/** What the draft would send: everything attached, less what was put in the text and taken out of it again. */
+/** What the draft would send: everything attached, less the files put in the text and taken out of it again. */
 export function sentAttachments(draft: Draft): DraftAttachment[] {
   const named = referencedNames(draft.text);
-  return draft.attachments.filter((attachment) => !attachment.inline || named.has(attachment.name));
+  return draft.attachments.filter((attachment) => isImage(attachment) || !attachment.inline || named.has(attachment.name));
+}
+
+/** What sits on the shelf above the text: every image, and files that aren't in it. */
+export function shelvedAttachments(draft: Draft): DraftAttachment[] {
+  return draft.attachments.filter((attachment) => isImage(attachment) || !attachment.inline);
 }
 
 function referencedNames(text: string): Set<string> {
