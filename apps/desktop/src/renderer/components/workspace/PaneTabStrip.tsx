@@ -56,7 +56,7 @@ export function PaneTabStrip({ pane, focused }: { readonly pane: Pane; readonly 
         </TabsList>
       </Tabs>
       <div className="flex shrink-0 items-center gap-0.5 px-1">
-        <Button variant="ghost" size="icon-xs" aria-label="New thread" title="New thread (Ctrl+T)" onClick={() => openNewThread(pane.id)}>
+        <Button variant="ghost" size="icon-xs" aria-label="New thread" onClick={() => openNewThread(pane.id)}>
           <Plus />
         </Button>
       </div>

@@ -43,7 +43,7 @@ function JobDialogContent({ agent, open, settled, onClose }: JobDialogContentPro
         <AgentLogo agentId={agent.id} size={28} />
         <div className="min-w-0">
           <DialogTitle>{kind ? jobTitle(kind, agent.name) : agent.name}</DialogTitle>
-          <DialogDescription className="mt-1 truncate font-mono text-xs" title={job?.command}>
+          <DialogDescription className="mt-1 truncate font-mono text-xs">
             {job ? `$ ${job.command}` : "Starting…"}
           </DialogDescription>
         </div>

@@ -52,7 +52,7 @@ export function BranchMenu({ cwd, disabled }: { readonly cwd: string; readonly d
         </MenuRadioGroup>
       </ComposerMenu>
       {error && (
-        <span role="alert" title={error} className="min-w-0 truncate text-xs text-destructive-foreground">
+        <span role="alert" className="min-w-0 truncate text-xs text-destructive-foreground">
           {error}
         </span>
       )}

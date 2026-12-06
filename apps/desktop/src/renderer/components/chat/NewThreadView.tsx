@@ -8,7 +8,7 @@ import { History } from "lucide-react";
 import { useThreadPicker } from "../../stores/thread-picker-store.ts";
 import { Composer } from "../composer/Composer.tsx";
 import { Button } from "../ui/button.tsx";
-import { FolderRow } from "../composer/FolderRow.tsx";
+import { BranchMenu } from "../composer/BranchMenu.tsx";
 import { Centered, COLUMN } from "./chat-layout.tsx";
 import { UserMessage } from "./MessageItems.tsx";
 
@@ -63,7 +63,7 @@ export function NewThreadView({ tabId, workspace }: NewThreadViewProps) {
           blocked={agent?.readiness === "ready" ? null : `${agent?.name ?? chat.agent} isn't ready; pick another agent or set it up in Settings`}
           workspace={
             <>
-              <FolderRow path={workspace.path} name={workspace.name} disabled={false} />
+              <BranchMenu cwd={workspace.path} disabled={false} />
               <ResumeThreadButton />
             </>
           }
@@ -78,7 +78,7 @@ export function NewThreadView({ tabId, workspace }: NewThreadViewProps) {
 /** At the end of the composer's folder row: instead of starting a thread here, carry on with an earlier one. */
 function ResumeThreadButton() {
   return (
-    <Button variant="ghost" size="sm" title="Resume a thread (Ctrl+P)" onClick={() => useThreadPicker.getState().show()} className="ml-auto min-w-0 px-2 text-muted-foreground">
+    <Button variant="ghost" size="sm" onClick={() => useThreadPicker.getState().show()} className="ml-auto min-w-0 px-2 text-muted-foreground">
       <History />
       <span className="truncate">Resume a thread</span>
     </Button>

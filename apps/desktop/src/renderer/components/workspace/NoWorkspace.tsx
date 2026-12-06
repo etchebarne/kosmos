@@ -17,7 +17,7 @@ export function NoWorkspace() {
       <KosmosMark className="w-16 text-faint-foreground" />
       <div className="flex flex-col items-center gap-3">
         <h1 className="text-title font-medium select-none">Open a folder to start working</h1>
-        <Button variant="secondary" onClick={() => void pick()} title="Open a folder (Ctrl+O)">
+        <Button variant="secondary" onClick={() => void pick()}>
           <FolderOpen />
           Open folder…
         </Button>
@@ -29,7 +29,6 @@ export function NoWorkspace() {
             <UnstyledButton
               key={folder.path}
               type="button"
-              title={folder.path}
               onClick={() => void open(folder.path)}
               className="flex h-8 cursor-pointer items-center truncate rounded-md px-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >

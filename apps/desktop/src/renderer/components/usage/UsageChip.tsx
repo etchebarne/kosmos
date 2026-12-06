@@ -1,14 +1,12 @@
 import type { ProviderUsage } from "@kosmos/contracts";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/class-names";
-import { useAgentName } from "../../stores/agents-store.ts";
 import { AgentLogo } from "../agents/AgentLogo.tsx";
 import { useUsagePicks } from "./usage-picks.ts";
-import { isNotice, isWaitingForAgent, shownWindow, statusLabel, wholePercent } from "./usage-presentation.ts";
+import { isNotice, isWaitingForAgent, shownWindow, wholePercent } from "./usage-presentation.ts";
 
 /** One provider in the status bar: the percentage of the window it's shown by. */
 export function UsageChip({ usage }: { readonly usage: ProviderUsage }) {
-  const name = useAgentName(usage.provider);
   const { pickedWindows } = useUsagePicks();
   const icon = <AgentLogo agentId={usage.provider} size={12} />;
   const shown = shownWindow(usage, pickedWindows[usage.provider]);
@@ -17,14 +15,14 @@ export function UsageChip({ usage }: { readonly usage: ProviderUsage }) {
     if (usage.status === "idle") return <ChipText>{icon}···</ChipText>;
     if (isNotice(usage)) {
       return (
-        <ChipText title={`${name}: ${statusLabel(usage, name)}`} className="opacity-60">
+        <ChipText className="opacity-60">
           {icon}--
         </ChipText>
       );
     }
-    if (isWaitingForAgent(usage)) return <ChipText title={usage.error ?? undefined}>{icon}</ChipText>;
+    if (isWaitingForAgent(usage)) return <ChipText>{icon}</ChipText>;
     return (
-      <ChipText title={`${name}: ${statusLabel(usage, name)}`}>
+      <ChipText>
         <AlertTriangle aria-hidden className="size-3" />
         {icon}
       </ChipText>
@@ -36,7 +34,6 @@ export function UsageChip({ usage }: { readonly usage: ProviderUsage }) {
   return (
     <span
       className="inline-flex items-center gap-1.25"
-      title={`${name} ${wholePercent(shown.usedPercent)}% used`}
     >
       {icon}
       <CompactPercent usedPercent={shown.usedPercent} />
@@ -55,9 +52,9 @@ function CompactPercent({ usedPercent }: { readonly usedPercent: number }) {
   );
 }
 
-function ChipText({ title, className, children }: { readonly title?: string | undefined; readonly className?: string; readonly children: React.ReactNode }) {
+function ChipText({ className, children }: { readonly className?: string; readonly children: React.ReactNode }) {
   return (
-    <span title={title} className={cn("inline-flex items-center gap-1 text-muted-foreground", className)}>
+    <span className={cn("inline-flex items-center gap-1 text-muted-foreground", className)}>
       {children}
     </span>
   );

@@ -40,7 +40,6 @@ export function UsageRoster({ providers, refreshing, onRefresh, onManageAgents }
           closeOnSelect={false}
           onSelect={onRefresh}
           aria-label="Refresh usage"
-          title="Refresh usage data"
           // The glyph, not its hover box, lines up with the numbers below.
           className="-mr-1 size-5 justify-center p-0 text-muted-foreground"
         >

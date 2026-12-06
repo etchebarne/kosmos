@@ -25,10 +25,10 @@ export function inFolder(thread: ThreadSummary, folder: string): boolean {
 
 /**
  * The threads to offer for resuming, from threads already newest first: those matching the query,
- * in the folder when one is given, active ones ahead of settled ones.
+ * in the folder, active ones ahead of settled ones.
  */
-export function pickableThreads(threads: readonly ThreadSummary[], folder: string | null, query: string): ThreadSummary[] {
-  const matching = threads.filter((thread) => (folder === null || inFolder(thread, folder)) && matchesQuery(thread, query));
+export function pickableThreads(threads: readonly ThreadSummary[], folder: string, query: string): ThreadSummary[] {
+  const matching = threads.filter((thread) => inFolder(thread, folder) && matchesQuery(thread, query));
   return [...matching.filter((thread) => !thread.settled), ...matching.filter((thread) => thread.settled)];
 }
 

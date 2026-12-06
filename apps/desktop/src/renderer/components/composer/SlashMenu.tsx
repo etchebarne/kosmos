@@ -1,6 +1,6 @@
 import type { SlashCommand } from "@kosmos/contracts";
 import { TriggerMenu, TriggerMenuContent, TriggerMenuEmpty, TriggerMenuItem, TriggerMenuList, type TriggerDefinition } from "@ui-sdk/react/trigger-menu";
-import { type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
+import { type KeyboardEvent, type RefObject, useState } from "react";
 import { cn } from "@/lib/class-names";
 import { POPUP_MOTION } from "../ui/popup-motion.ts";
 import { matchCommands } from "./slash-commands.ts";
@@ -9,7 +9,7 @@ import { matchCommands } from "./slash-commands.ts";
  * A command opens the message, and a path, which has a second slash, isn't one. The list is ranked
  * by `matchCommands`, so the menu doesn't filter it again.
  */
-const SLASH: TriggerDefinition = { char: "/", boundary: "start", pattern: /[^\s/\\]/, filter: false };
+const SLASH: TriggerDefinition = { char: "/", boundary: "start", pattern: /[^\s/\\]/, filter: false, insert: (item) => `/${item.label} ` };
 
 export interface SlashMenuState {
   readonly open: boolean;
@@ -38,15 +38,15 @@ interface SlashMenuProps {
   readonly commands: readonly SlashCommand[];
   /** The composer, which the list floats above at its full width. */
   readonly anchor: RefObject<HTMLElement | null>;
-  /** Holds the message field, a `TriggerMenuInput`. */
-  readonly children: ReactNode;
 }
 
-/** The commands that come up while one is typed at the start of a message. */
-export function SlashMenu({ menu, commands, anchor, children }: SlashMenuProps) {
+/**
+ * The commands that come up while one is typed at the start of a message. Inside the message's
+ * token input, it inserts a command as the text it is, not as a token.
+ */
+export function SlashMenu({ menu, commands, anchor }: SlashMenuProps) {
   return (
     <TriggerMenu triggers={commands.length > 0 ? [SLASH] : []} onOpenChange={menu.onOpenChange} onQueryChange={menu.onQueryChange}>
-      {children}
       <TriggerMenuContent
         side="top"
         align="start"
@@ -74,7 +74,7 @@ function CommandRow({ command }: { readonly command: SlashCommand }) {
     >
       <span className="shrink-0 font-medium">/{command.name}</span>
       {command.argumentHint && <span className="max-w-40 shrink-0 truncate text-xs text-faint-foreground">{command.argumentHint}</span>}
-      <span title={command.description} className="min-w-0 flex-1 truncate text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate text-muted-foreground">
         {command.description}
       </span>
     </TriggerMenuItem>

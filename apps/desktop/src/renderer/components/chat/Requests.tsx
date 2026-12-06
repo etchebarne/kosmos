@@ -87,7 +87,7 @@ export function QuestionPanel({ flow }: { readonly flow: QuestionFlow }) {
     <div className="flex flex-col gap-3 rounded-xl depth-surface p-3.5">
       <div className="flex items-start gap-2">
         {flow.index > 0 && (
-          <Button variant="ghost" size="icon-xs" aria-label="Previous question" title="Previous question" onClick={flow.back}>
+          <Button variant="ghost" size="icon-xs" aria-label="Previous question" onClick={flow.back}>
             <ArrowLeft />
           </Button>
         )}

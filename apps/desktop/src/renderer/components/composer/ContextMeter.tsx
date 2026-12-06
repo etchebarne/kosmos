@@ -10,7 +10,7 @@ export function ContextMeter({ usage }: { readonly usage: ChatUsage | null }) {
   const fraction = Math.min(1, usage.used / usage.max);
   const label = `${formatTokens(usage.used)} of ${formatTokens(usage.max)} tokens of context used`;
   return (
-    <span role="img" aria-label={label} title={label} className={fraction > 0.85 ? "text-warning" : "text-muted-foreground"}>
+    <span role="img" aria-label={label} className={fraction > 0.85 ? "text-warning" : "text-muted-foreground"}>
       <svg viewBox="0 0 16 16" className="size-4 -rotate-90">
         <circle cx="8" cy="8" r={RADIUS} fill="none" strokeWidth="2" className="stroke-border" />
         <circle cx="8" cy="8" r={RADIUS} fill="none" strokeWidth="2" strokeLinecap="round" stroke="currentColor" strokeDasharray={CIRCUMFERENCE} strokeDashoffset={CIRCUMFERENCE * (1 - fraction)} />

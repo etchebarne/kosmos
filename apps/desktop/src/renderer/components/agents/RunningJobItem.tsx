@@ -14,7 +14,7 @@ export function RunningJobItem({ onOpen }: { onOpen(agentId: AgentId): void }) {
   const kind: JobKind | undefined = first.job?.kind;
   const more = running.length > 1 ? ` +${running.length - 1}` : "";
   return (
-    <StatusBarItem onClick={() => onOpen(first.id)} title="Show the terminal">
+    <StatusBarItem onClick={() => onOpen(first.id)}>
       <Spinner label={`${first.name} is working`} className="size-3" />
       <span className="truncate">{kind ? jobTitle(kind, first.name) : `Starting ${first.name}`}…</span>
       {more}

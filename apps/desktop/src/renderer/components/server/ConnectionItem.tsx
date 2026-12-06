@@ -9,7 +9,7 @@ export function ConnectionItem({ onOpen }: { onOpen(): void }) {
   const connected = useConnection((state) => state.connected);
   if (!connection || (connected && !connection.remote)) return null;
   return (
-    <StatusBarItem onClick={onOpen} title="Server settings">
+    <StatusBarItem onClick={onOpen}>
       {connected ? <Server /> : <Spinner label="Reconnecting" className="size-3" />}
       <span className="truncate">{connected ? serverHost(connection) : "Reconnecting…"}</span>
     </StatusBarItem>

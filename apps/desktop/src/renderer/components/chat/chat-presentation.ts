@@ -46,6 +46,13 @@ export function formatTokens(tokens: number): string {
   return `${(tokens / 1_000_000).toFixed(1)}M`;
 }
 
+/** A file's size the way file managers put it: 940 B, 11 KB, 2.4 MB. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1_000) return `${bytes} B`;
+  if (bytes < 1_000_000) return `${Math.round(bytes / 1_000)} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 /** A compaction in one line: where it stands, and the context it went from and to when the agent said. */
 export function compactionLabel(item: CompactionItem): string {
   if (item.status === "running") return "Compacting context";

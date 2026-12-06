@@ -5,6 +5,7 @@
   "overrides": [
     {
       "files": ["apps/desktop/src/renderer/**/*.{ts,tsx}"],
+      "plugins": ["react", "typescript", "unicorn", "oxc"],
       "jsPlugins": ["./apps/desktop/lint/design-system-plugin.ts"],
       "rules": {
         "design-system/no-default-palette": "error",
@@ -14,7 +15,9 @@
         "design-system/no-arbitrary-shadow": "error",
         "design-system/no-faded-text": "error",
         "design-system/no-arbitrary-opacity": "error",
-        "design-system/no-arbitrary-spacing": "error"
+        "design-system/no-arbitrary-spacing": "error",
+        "react/forbid-dom-props": ["error", { "forbid": [{ "propName": "title", "message": "Native title tooltips are off in Kosmos; say it in the UI, an aria-label, or a Tooltip." }] }],
+        "react/forbid-component-props": ["error", { "forbid": [{ "propName": "title", "message": "Native title tooltips are off in Kosmos; say it in the UI, an aria-label, or a Tooltip." }] }]
       }
     },
     {

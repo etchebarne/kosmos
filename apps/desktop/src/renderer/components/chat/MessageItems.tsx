@@ -2,8 +2,10 @@ import type { AssistantItem, ChatAttachment, CompactionItem, NoticeItem, PlanIte
 import { Button as UnstyledButton } from "@ui-sdk/react/button";
 import { Check, Copy, CornerDownRight, FileText, Image, LoaderCircle } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isImage, referenceTo, splitReferences } from "../../lib/attachment-reference.ts";
 import { cn } from "@/lib/class-names";
 import { compactionLabel, formatTimestamp } from "./chat-presentation.ts";
+import { InlineAttachment } from "./InlineAttachment.tsx";
 import { Markdown } from "./Markdown.tsx";
 
 /** A message taller than this folds to half of it, so one long paste doesn't bury the thread. */
@@ -17,16 +19,19 @@ interface UserMessageProps {
 
 /** What the user said, set to the right like their side of any conversation. */
 export function UserMessage({ item, unread = false }: UserMessageProps) {
+  const parts = splitReferences(item.text, item.attachments);
+  // An attachment the text points at shows there; only the rest sit above the message.
+  const loose = item.attachments.filter((attachment) => !parts.includes(attachment));
   return (
     <div className="group/message flex flex-col items-end gap-1.5">
-      {item.attachments.length > 0 && (
+      {loose.length > 0 && (
         <div className="flex max-w-[80%] flex-wrap justify-end gap-1.5">
-          {item.attachments.map((attachment) => (
+          {loose.map((attachment) => (
             <AttachmentChip key={attachment.path} attachment={attachment} />
           ))}
         </div>
       )}
-      {item.text && <UserBubble text={item.text} />}
+      {item.text && <UserBubble text={item.text} parts={parts} />}
       <div className="flex items-center justify-end gap-1.5">
         {(unread || item.steer) && <SteerBadge unread={unread} />}
         <MessageActions text={item.text} at={item.createdAt ?? 0} />
@@ -37,16 +42,15 @@ export function UserMessage({ item, unread = false }: UserMessageProps) {
 
 /** Marks a message that went into a turn already running; always in view, unlike the actions beside it. */
 function SteerBadge({ unread }: { readonly unread: boolean }) {
-  const title = unread ? "Waiting for the agent to read this. It reads steers between steps, after a running command finishes." : "Steered the running turn";
   return (
-    <span title={title} className="flex h-5 items-center gap-1 text-xs text-faint-foreground select-none">
+    <span className="flex h-5 items-center gap-1 text-xs text-faint-foreground select-none">
       <CornerDownRight className="size-3" />
       {unread ? <span className="shimmer-text">Steer · waiting to be read</span> : "Steer"}
     </span>
   );
 }
 
-function UserBubble({ text }: { readonly text: string }) {
+function UserBubble({ text, parts }: { readonly text: string; readonly parts: readonly (string | ChatAttachment)[] }) {
   const body = useRef<HTMLDivElement>(null);
   const [foldable, setFoldable] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -55,7 +59,7 @@ function UserBubble({ text }: { readonly text: string }) {
   return (
     <div className="flex max-w-[80%] flex-col items-end gap-1">
       <div ref={body} className={cn("rounded-2xl bg-secondary px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground", folded && "fade-out-bottom max-h-44 overflow-hidden")}>
-        {text}
+        {parts.map((part, index) => (typeof part === "string" ? part : <InlineAttachment key={index} {...referenceTo(part)} />))}
       </div>
       {foldable && (
         <UnstyledButton aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={ACTION}>
@@ -84,7 +88,7 @@ function MessageActions({ text, at, className }: { readonly text: string; readon
   return (
     <div className={cn("flex h-5 items-center gap-1.5 opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100", className)}>
       {at > 0 && (
-        <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString()} className="text-xs text-faint-foreground select-none">
+        <time dateTime={new Date(at).toISOString()} className="text-xs text-faint-foreground select-none">
           {formatTimestamp(at, Date.now())}
         </time>
       )}
@@ -105,16 +109,16 @@ function CopyButton({ text }: { readonly text: string }) {
   const copy = () => void navigator.clipboard.writeText(text).then(() => setCopied(true));
   const Icon = copied ? Check : Copy;
   return (
-    <UnstyledButton aria-label={copied ? "Copied" : "Copy message"} title="Copy message" disabled={copied} onClick={copy} className={ACTION}>
+    <UnstyledButton aria-label={copied ? "Copied" : "Copy message"} disabled={copied} onClick={copy} className={ACTION}>
       <Icon className="size-3.5" />
     </UnstyledButton>
   );
 }
 
 export function AttachmentChip({ attachment }: { readonly attachment: ChatAttachment }) {
-  const Icon = attachment.mediaType.startsWith("image/") ? Image : FileText;
+  const Icon = isImage(attachment) ? Image : FileText;
   return (
-    <span title={attachment.path} className="flex h-7 max-w-56 items-center gap-1.5 rounded-md border px-2 text-xs text-muted-foreground">
+    <span className="flex h-7 max-w-56 items-center gap-1.5 rounded-md border px-2 text-xs text-muted-foreground">
       <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{attachment.name}</span>
     </span>

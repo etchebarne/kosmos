@@ -1,4 +1,5 @@
 import type { ChatAttachment } from "@kosmos/contracts";
+import { parseReferences } from "../lib/attachment-reference.ts";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
@@ -13,6 +14,10 @@ const SAVE_DELAY_MS = 300;
 export interface DraftAttachment extends ChatAttachment {
   /** An object URL for images, to show before sending. */
   readonly previewUrl: string | null;
+  /** Bytes, when the file came from this window. */
+  readonly size: number | null;
+  /** Put in the text as a reference, so it goes with the message only while that reference is still there. */
+  readonly inline: boolean;
 }
 
 export interface Draft {
@@ -28,6 +33,8 @@ interface DraftsState {
   setText(key: string, text: string): void;
   attach(key: string, attachments: readonly DraftAttachment[]): void;
   detach(key: string, path: string): void;
+  /** Drops what was taken out of the text, kept until then so an undo brings it back. */
+  prune(key: string): void;
   clear(key: string): void;
   restore(key: string, draft: Draft): void;
 }
@@ -40,6 +47,7 @@ export const useDrafts = create<DraftsState>()(
         drafts: {},
         setText: (key, text) => update(key, (draft) => ({ ...draft, text })),
         attach: (key, attachments) => update(key, (draft) => ({ ...draft, attachments: [...draft.attachments, ...attachments] })),
+        prune: (key) => update(key, (draft) => ({ ...draft, attachments: sentAttachments(draft) })),
         detach: (key, path) => update(key, (draft) => ({ ...draft, attachments: draft.attachments.filter((attachment) => attachment.path !== path) })),
         clear: (key) => update(key, () => EMPTY),
         restore: (key, draft) => update(key, () => draft),
@@ -54,6 +62,22 @@ export const useDrafts = create<DraftsState>()(
     },
   ),
 );
+
+/** A sent message back as a draft, its attachments in the text where it named them. */
+export function draftOf(message: Pick<Draft, "text"> & { readonly attachments: readonly ChatAttachment[] }): Draft {
+  const named = referencedNames(message.text);
+  return { text: message.text, attachments: message.attachments.map((attachment) => ({ ...attachment, previewUrl: null, size: null, inline: named.has(attachment.name) })) };
+}
+
+/** What the draft would send: everything attached, less what was put in the text and taken out of it again. */
+export function sentAttachments(draft: Draft): DraftAttachment[] {
+  const named = referencedNames(draft.text);
+  return draft.attachments.filter((attachment) => !attachment.inline || named.has(attachment.name));
+}
+
+function referencedNames(text: string): Set<string> {
+  return new Set(parseReferences(text).flatMap((part) => (typeof part === "string" ? [] : [part.name])));
+}
 
 /** Empty drafts aren't kept, so the store holds only threads with something waiting. */
 function withDraft(drafts: Readonly<Record<string, Draft>>, key: string, draft: Draft): Record<string, Draft> {

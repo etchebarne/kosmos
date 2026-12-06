@@ -38,7 +38,7 @@ export function AgentCard({ agent, onOpenJob, enterDelay }: AgentCardProps & Age
           aria-hidden
           className={`size-1.5 shrink-0 rounded-full transition-[background-color] duration-200 ease-[ease] ${toneClass(agentTone(agent))}`}
         />
-        <span className={cn("truncate", error ? "text-destructive-foreground" : "text-muted-foreground")} title={detail}>
+        <span className={cn("truncate", error ? "text-destructive-foreground" : "text-muted-foreground")}>
           {detail}
         </span>
       </div>

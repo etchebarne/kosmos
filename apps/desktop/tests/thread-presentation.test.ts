@@ -51,8 +51,8 @@ describe("thread picker", () => {
   test("offered threads keep their order, active ones ahead of settled ones", () => {
     const threads = [thread("a", 3, { settled: true }), thread("b", 2), thread("c", 1, { cwd: "/other" }), thread("d", 0)];
     expect(pickableThreads(threads, "/r", "").map((t) => t.id)).toEqual(["b", "d", "a"]);
-    expect(pickableThreads(threads, null, "").map((t) => t.id)).toEqual(["b", "c", "d", "a"]);
-    expect(pickableThreads(threads, null, "thread c").map((t) => t.id)).toEqual(["c"]);
+    expect(pickableThreads(threads, "/other", "").map((t) => t.id)).toEqual(["c"]);
+    expect(pickableThreads(threads, "/r", "thread b").map((t) => t.id)).toEqual(["b"]);
   });
 
   test("a question for the user outranks a running turn", () => {

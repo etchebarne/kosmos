@@ -53,7 +53,6 @@ export function PaneTab({ tab, paneId, focused, drop }: PaneTabProps) {
       {tab.kind === "thread" ? <ThreadTabLabel threadId={tab.threadId} /> : <NewThreadTabLabel />}
       <UnstyledButton
         aria-label="Close tab"
-        title="Close (Ctrl+W)"
         onClick={(event) => {
           event.stopPropagation();
           closeTab(tab);
@@ -75,7 +74,7 @@ function ThreadTabLabel({ threadId }: { readonly threadId: string }) {
   return (
     <>
       {agent ? <TabAgentLogo agentId={agent} /> : null}
-      <span title={title} className="min-w-0 truncate">
+      <span className="min-w-0 truncate">
         {title}
       </span>
       <ActivityMark activity={activity} />

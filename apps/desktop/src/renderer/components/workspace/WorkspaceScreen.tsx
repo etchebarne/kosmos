@@ -59,7 +59,7 @@ export function WorkspaceScreen() {
       <StatusBar
         start={
           <>
-            <StatusBarItem aria-label="Settings" title="Settings (Ctrl+,)" onClick={() => setSettingsOpen(true)}>
+            <StatusBarItem aria-label="Settings" onClick={() => setSettingsOpen(true)}>
               <Settings />
             </StatusBarItem>
             <UsageStatusArea onManageAgents={() => openSettings("agents")} />

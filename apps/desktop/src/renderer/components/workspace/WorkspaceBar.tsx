@@ -45,7 +45,6 @@ export function WorkspaceBar() {
           variant="ghost"
           size="icon-sm"
           aria-label="Open a folder"
-          title="Open a folder (Ctrl+O)"
           onClick={() => void useWorkspaces.getState().pick()}
           className="text-muted-foreground [-webkit-app-region:no-drag]"
         >
