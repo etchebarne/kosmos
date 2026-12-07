@@ -7,7 +7,6 @@ import { draftOf, useDrafts } from "../../stores/drafts-store.ts";
 import { useSettings } from "../../stores/settings-store.ts";
 import { useTimelineViews } from "../../stores/timeline-view-store.ts";
 import { Composer, type ComposerAnswer } from "../composer/Composer.tsx";
-import { BranchMenu } from "../composer/BranchMenu.tsx";
 import { idleCompactionOffer, useNowPast } from "../composer/idle-compaction.ts";
 import { Spinner } from "../ui/spinner.tsx";
 import { Centered, COLUMN } from "./chat-layout.tsx";
@@ -26,9 +25,14 @@ export function ThreadView({ threadId }: { readonly threadId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col" onKeyDown={(event) => pageConversation(event, scroller.current)}>
       <Conversation threadId={threadId} items={chat.items} state={chat.state} cwd={chat.cwd} scroller={scroller} onRespond={(requestId, response) => useChats.getState().respond(threadId, requestId, response)} />
-      <div className={`${COLUMN} flex shrink-0 flex-col gap-2 pb-3`}>
-        {error && <p className="text-sm text-destructive-foreground">{error}</p>}
-        <QueuedMessages threadId={threadId} queued={chat.state.queued} />
+      {/* Pulled up over the conversation's end, so it scrolls away behind the composer's middle, not its rounded top. */}
+      <div className={`${COLUMN} relative z-10 -mt-11 flex shrink-0 flex-col pb-3`}>
+        {(error || chat.state.queued.length > 0) && (
+          <div className="flex flex-col gap-2 bg-background pb-2">
+            {error && <p className="text-sm text-destructive-foreground">{error}</p>}
+            <QueuedMessages threadId={threadId} queued={chat.state.queued} />
+          </div>
+        )}
         {question ? <AnsweringComposer key={question.id} chat={chat} question={question} /> : <ThreadComposer chat={chat} />}
       </div>
     </div>
@@ -88,7 +92,6 @@ function ThreadComposer({ chat, answer }: ThreadComposerProps) {
       followUp={settledFollowUp(approvals.length > 0, state.compacting)}
       answer={answer ?? null}
       compactOffer={compactOffer}
-      workspace={<BranchMenu cwd={chat.cwd} disabled={running} />}
       onSend={(message, followUp, compactFirst) => void send(message, followUp, compactFirst)}
       onStop={() => (setStopping(true), useChats.getState().interrupt(threadId))}
       onResume={() => useChats.getState().resume(threadId)}

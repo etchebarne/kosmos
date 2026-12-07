@@ -37,7 +37,7 @@ export function Conversation({ threadId, items, state, cwd, scroller, onRespond 
   return (
     <ConversationContext.Provider value={context}>
       <StickToBottom className="relative min-h-0 flex-1 [container-type:size]" initial={returning && !returning.atEnd ? false : "instant"} resize="instant">
-        <StickToBottom.Content scrollClassName="[scrollbar-gutter:stable_both-edges]" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pt-6 pb-10">
+        <StickToBottom.Content scrollClassName="[scrollbar-gutter:stable_both-edges]" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pt-6 pb-21">
           <Turns turns={timeline.turns} state={state} onRespond={onRespond} />
         </StickToBottom.Content>
         <ScrollMemory threadId={threadId} scroller={scroller} />
@@ -210,7 +210,7 @@ function ScrollToBottom() {
   }, [isAtBottom]);
   if (!shown) return null;
   return (
-    <Button variant="secondary" size="icon-sm" aria-label="Scroll to latest" onClick={() => void scrollToBottom()} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full">
+    <Button variant="secondary" size="icon-sm" aria-label="Scroll to latest" onClick={() => void scrollToBottom()} className="absolute bottom-14 left-1/2 -translate-x-1/2 rounded-full">
       <ArrowDown />
     </Button>
   );

@@ -61,8 +61,8 @@ interface ComposerProps {
   readonly answer?: ComposerAnswer | null;
   /** Tokens of history worth compacting before the next message, when the thread has sat idle past its cache. */
   readonly compactOffer?: number | null;
-  /** The row under the input: the branch the thread works on. */
-  readonly workspace: ReactNode;
+  /** The row under the input, before the thread starts: the branch it will work on. */
+  readonly workspace?: ReactNode;
   /** `followUp` only matters to a turn already running; `compactFirst` only to an idle thread. */
   onSend(message: OutgoingMessage, followUp: FollowUp, compactFirst: boolean): void;
   onStop(): void;
@@ -88,7 +88,7 @@ const ACTIONS: Readonly<Record<PrimaryAction, { readonly label: string; readonly
 
 /** Where a message is written: the text, what's attached, and what the turn will run with. */
 export function Composer(props: ComposerProps) {
-  const { draftKey, agentId, cwd, canChangeAgent, running, usage, blocked = null, hint = null, prompts = NO_PROMPTS, stopping = false, queueHeld = false, answer = null, compactOffer = null, workspace } = props;
+  const { draftKey, agentId, cwd, canChangeAgent, running, usage, blocked = null, hint = null, prompts = NO_PROMPTS, stopping = false, queueHeld = false, answer = null, compactOffer = null, workspace = null } = props;
   const draft = useDraft(draftKey);
   const chat = useSettings((state) => state.settings?.chat);
   const options = useChatOptions((state) => state.options[agentId]);
@@ -246,7 +246,7 @@ export function Composer(props: ComposerProps) {
           </span>
         </div>
       </form>
-      <div className="flex min-h-7 min-w-0 items-center gap-0.5 px-2">{workspace}</div>
+      {workspace !== null && <div className="flex min-h-7 min-w-0 items-center gap-0.5 px-2">{workspace}</div>}
     </div>
   );
 }
@@ -274,7 +274,7 @@ interface CompactFirstToggleProps {
 function CompactFirstToggle({ tokens, keep, onToggle }: CompactFirstToggleProps) {
   const size = formatTokens(tokens);
   return (
-    <Toggle pressed={!keep} onPressedChange={onToggle} className={cn(buttonVariants({ variant: keep ? "ghost" : "secondary", size: "sm" }), "px-2 text-muted-foreground")}>
+    <Toggle pressed={!keep} onPressedChange={onToggle} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "px-2 text-muted-foreground")}>
       <Minimize2 className="size-3.5" />
       {keep ? "Keep history" : `Compact ${size}`}
     </Toggle>
