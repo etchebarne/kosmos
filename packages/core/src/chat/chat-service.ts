@@ -83,7 +83,7 @@ export interface ChatServiceOptions {
   readonly adapters: Readonly<Partial<Record<AgentId, AgentAdapter>>>;
   readonly runtime: (agentId: AgentId) => Promise<AgentRuntime | null>;
   readonly agentName: (agentId: AgentId) => string;
-  readonly threads: Pick<ThreadIndex, "find" | "track" | "refresh" | "announce">;
+  readonly threads: Pick<ThreadIndex, "find" | "whenScanned" | "track" | "refresh" | "announce">;
   /** The threads other apps are running a turn on right now; none when absent. */
   readonly elsewhere?: () => RunningElsewhere;
   readonly settings: () => Pick<ChatSettings, "idleCompaction" | "autoCompactAt">;
@@ -261,8 +261,16 @@ export function createChatService(options: ChatServiceOptions): ChatService {
     return pending;
   };
 
+  /** A window restored at start opens its threads before the first scan has listed them. */
+  const findThread = async (threadId: string) => {
+    const listed = options.threads.find(threadId);
+    if (listed) return listed;
+    await options.threads.whenScanned();
+    return options.threads.find(threadId);
+  };
+
   const readThread = async (threadId: string): Promise<ThreadRecord> => {
-    const thread = options.threads.find(threadId);
+    const thread = await findThread(threadId);
     if (!thread) throw new Error("That thread is no longer in its agent's history.");
     const revision = options.elsewhere?.().get(threadId) ?? null;
     const stored = await readHistory(thread.agent, thread.nativeId, thread.cwd, revision !== null).catch(unreadable(thread.nativeId));

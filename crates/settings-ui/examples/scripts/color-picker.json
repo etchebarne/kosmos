@@ -1,0 +1,6 @@
+{"events": [
+  {"t": 0.10, "type": "wheel", "x": 760, "y": 400, "dy": -420},
+  {"t": 0.40, "type": "tap", "key": "settings-more-colors", "hold": 0.03},
+  {"t": 0.80, "type": "wheel", "x": 760, "y": 400, "dy": -300},
+  {"t": 1.20, "type": "tap", "key": "settings-color-accent-swatch", "hold": 0.03}
+]}

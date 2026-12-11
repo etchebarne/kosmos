@@ -1,0 +1,20 @@
+[package]
+name = "kosmos-usage"
+description = "How much of each agent's plan is spent, in the status bar and its roster."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "usage-gallery"
+path = "examples/gallery.rs"

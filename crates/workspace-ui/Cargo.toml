@@ -1,0 +1,25 @@
+[package]
+name = "kosmos-workspace"
+description = "Workspaces, their panes and tabs, and the dialogs that open folders and threads."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+# The OS folder dialog, for opening a workspace on this machine.
+rune = { workspace = true, features = ["native-file-dialog"] }
+rune-kit = { workspace = true }
+kosmos-chat = { workspace = true }
+
+[dev-dependencies]
+kosmos-server-link = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "workspace-gallery"
+path = "examples/gallery.rs"

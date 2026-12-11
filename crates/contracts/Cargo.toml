@@ -1,0 +1,13 @@
+[package]
+name = "kosmos-contracts"
+description = "Every message that crosses to the server, mirrored from packages/contracts for the Rune client."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -103,6 +103,7 @@ function chatWith(agent: FakeAgent, idleCompaction: IdleCompaction = "onReturn",
     agentName: (id) => id,
     threads: {
       find: (id) => (id === "claude:old" ? { id, agent: "claude", nativeId: "old", title: "Old", cwd: "/repo", branch: null, project: null, createdAt: 0, updatedAt: 0, settled: false, running: null } : undefined),
+      whenScanned: async () => undefined,
       track: (thread) => void tracked.push(thread.title),
       refresh: () => undefined,
       announce: () => undefined,

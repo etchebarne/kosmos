@@ -1,0 +1,22 @@
+[package]
+name = "kosmos-server-link"
+description = "Finds the Kosmos server for a data directory, or starts it, or remembers one on another machine."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+getrandom = { version = "0.3", features = ["std"] }
+kosmos-contracts = { workspace = true }
+kosmos-rpc = { workspace = true }
+rustix = { version = "1", features = ["process"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[lints]
+workspace = true

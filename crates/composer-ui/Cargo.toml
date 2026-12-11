@@ -1,0 +1,21 @@
+[package]
+name = "kosmos-composer"
+description = "Where a message is written: the prompt, what's attached, and what the turn will run with."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+base64 = "0.22"
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "composer-gallery"
+path = "examples/gallery.rs"

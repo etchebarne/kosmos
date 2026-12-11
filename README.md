@@ -5,7 +5,7 @@
   <p>An agentic development environment where every view is a tab you can place anywhere.</p>
 </div>
 
-> This is the experimental `experimental/ade` branch: a from-scratch TypeScript rewrite. The shipping editor lives on `main`.
+> This is the experimental `experimental/ade-rune` branch: `experimental/ade` with its desktop client rebuilt natively in Rust on [Rune](https://github.com/anomalyco/rune). The shipping editor lives on `main`.
 
 ## Layout
 
@@ -15,18 +15,24 @@
 | `packages/rpc` | Transport-agnostic RPC: router (server side), typed client, WebSocket transport. |
 | `packages/core` | All application logic and state transitions. No transport, no Electron. |
 | `apps/server` | The long-lived Node process that owns state. Serves core over authenticated WebSocket RPC. |
-| `apps/desktop` | Electron shell: spawns the server, hosts the React renderer, exposes native features through a tiny preload bridge. |
+| `crates/contracts` | The wire contracts mirrored in Rust (serde), with the same pure reducers; kept in step with zod by fixtures. |
+| `crates/rpc` | The client's end of the RPC: WebSocket transport that reconnects, typed calls and events. |
+| `crates/server-link` | Finds the server for a data directory or starts it, and remembers a remote one. |
+| `crates/app` | The client's state and its stores, with no views: what the window knows and how it talks to the server. |
+| `crates/design` | The design system: theme, depth, icons, fonts and wrappers over rune-kit's components. |
+| `crates/*-ui` | One crate per feature: workspace, chat, composer, agents, settings, usage. |
+| `apps/desktop` | The Rune window (`kosmos`): puts the feature crates together, starts the server and routes window events. |
 
 See [docs/architecture.md](docs/architecture.md) for the reasoning.
 
 ## Development
 
-Requires Node 22.18+ and pnpm 10.
+Requires Node 22.18+, pnpm 10 and rustup (the Rust toolchain is pinned in `rust-toolchain.toml`).
 
 ```sh
 pnpm install
-pnpm dev                          # desktop app with a hot-reloading renderer
-pnpm check                        # typecheck + lint + tests
+pnpm dev                          # the desktop app (cargo run), which starts the server from source
+pnpm check                        # typecheck, oxlint + clippy, Vitest + cargo tests
 pnpm --filter @kosmos/server dev  # server alone, straight from TypeScript source
 ```
 

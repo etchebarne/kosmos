@@ -143,6 +143,27 @@ describe("thread index", () => {
   });
 });
 
+describe("thread index scans", () => {
+  test("a thread asked for during the first scan is found once that scan ends", async () => {
+    const db = new DatabaseSync(":memory:");
+    migrate(db);
+    let list!: (threads: object[]) => void;
+    const native = { nativeId: "a", title: "A", cwd: "/nowhere", branch: null, createdAt: 1, updatedAt: 1 };
+    const index = createThreadIndex({
+      db,
+      env: {},
+      sources: [{ agent: "claude", list: () => new Promise((resolve) => (list = resolve as typeof list)) }],
+      emit: () => undefined,
+    });
+    index.refresh();
+    expect(index.find("claude:a")).toBeUndefined();
+    const scanned = index.whenScanned();
+    list([native]);
+    await scanned;
+    expect(index.find("claude:a")?.title).toBe("A");
+  });
+});
+
 describe("settling threads", () => {
   const DAY = 24 * 60 * 60 * 1000;
   const now = 100 * DAY;

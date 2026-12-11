@@ -1,0 +1,21 @@
+[package]
+name = "kosmos-agents-ui"
+description = "The agents' cards and the terminal their installs, updates and sign-ins run in."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+alacritty_terminal = { version = "0.26", default-features = false }
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "agents-gallery"
+path = "examples/gallery.rs"

@@ -1,0 +1,22 @@
+[package]
+name = "kosmos-chat"
+description = "A thread's conversation and the views that start or continue one."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true, features = ["markdown"] }
+kosmos-composer = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "chat-gallery"
+path = "examples/gallery/main.rs"

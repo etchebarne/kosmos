@@ -1,0 +1,64 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop", "crates/app", "crates/contracts", "crates/rpc", "crates/server-link", "crates/design", "crates/agents-ui", "crates/chat-ui", "crates/composer-ui", "crates/settings-ui", "crates/usage-ui", "crates/workspace-ui"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+version = "0.0.0"
+
+[workspace.dependencies]
+kosmos-app = { path = "crates/app" }
+kosmos-agents-ui = { path = "crates/agents-ui" }
+kosmos-chat = { path = "crates/chat-ui" }
+kosmos-composer = { path = "crates/composer-ui" }
+kosmos-contracts = { path = "crates/contracts" }
+kosmos-settings = { path = "crates/settings-ui" }
+kosmos-usage = { path = "crates/usage-ui" }
+kosmos-workspace = { path = "crates/workspace-ui" }
+kosmos-design = { path = "crates/design" }
+kosmos-rpc = { path = "crates/rpc" }
+kosmos-server-link = { path = "crates/server-link" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+# A leaf module that must call the OS opts in locally, saying why.
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+# Rune's own profiles: dependencies carry no debug info, and tests run optimised.
+[profile.dev]
+debug = "line-tables-only"
+opt-level = 1
+
+# Rune, wgpu and text shaping unoptimised make `pnpm dev` feel far slower than the app is; they
+# rarely change, so building them optimised costs once.
+[profile.dev.package."*"]
+debug = false
+opt-level = 3
+
+[profile.test]
+opt-level = 2
+
+[profile.test.package."*"]
+opt-level = 2
+
+# Cargo doesn't inherit a dependency's patches, so Rune's are repeated here at the same rev.
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "4b54362e6de65a2462edbc77bb4cbf9fb7ccbd77" }

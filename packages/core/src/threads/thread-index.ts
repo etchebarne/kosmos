@@ -15,6 +15,8 @@ export interface ThreadIndex {
   refresh(force?: boolean): void;
   settle(threadId: string, settled: boolean): void;
   find(threadId: string): ThreadSummary | undefined;
+  /** Settles once no scan is running, at once when none is. */
+  whenScanned(): Promise<void>;
   /** Lists a thread Kosmos just started, until a scan finds it in its agent's history. */
   track(thread: TrackedThread): void;
   /** Says again what the threads are, for something that changed outside a scan: where a turn is running. */
@@ -105,6 +107,9 @@ export function createThreadIndex(options: ThreadIndexOptions): ThreadIndex {
     find(threadId) {
       const thread = listed().find((candidate) => candidate.id === threadId);
       return thread && summary(thread);
+    },
+    async whenScanned() {
+      while (scanning) await scanning;
     },
     track({ agent, nativeId, cwd, title, at }) {
       const id = `${agent}:${nativeId}`;

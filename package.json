@@ -5,11 +5,11 @@
   "packageManager": "pnpm@10.28.2",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "dev": "pnpm --filter @kosmos/desktop dev",
-    "build": "pnpm --filter @kosmos/desktop build",
+    "dev": "cargo run -p kosmos-desktop",
+    "build": "cargo build --release -p kosmos-desktop",
     "typecheck": "pnpm -r typecheck",
-    "lint": "oxlint",
-    "test": "vitest run",
+    "lint": "oxlint && cargo clippy --workspace --all-targets -- -D warnings",
+    "test": "vitest run && cargo test --workspace",
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "devDependencies": {

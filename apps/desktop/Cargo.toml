@@ -1,0 +1,26 @@
+[package]
+name = "kosmos-desktop"
+description = "An agentic development environment where every view is a tab you can place anywhere."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "kosmos"
+path = "src/main.rs"
+
+[dependencies]
+kosmos-agents-ui = { workspace = true }
+kosmos-app = { workspace = true }
+kosmos-composer = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+kosmos-server-link = { workspace = true }
+kosmos-settings = { workspace = true }
+kosmos-usage = { workspace = true }
+kosmos-workspace = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+
+[lints]
+workspace = true

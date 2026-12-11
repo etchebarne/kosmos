@@ -1,16 +1,18 @@
-- Use the toolchain instead of doing things by hand: `pnpm add`/`pnpm install` for dependencies, `pnpm <script>` for tasks. Never hand-edit `pnpm-lock.yaml`.
-- The stack is Node end to end (pnpm, Vitest, electron-vite). Don't introduce a second runtime or package manager.
+- Use the toolchain instead of doing things by hand: `pnpm add`/`pnpm install` and `cargo add` for dependencies, `pnpm <script>` for tasks. Never hand-edit `pnpm-lock.yaml` or `Cargo.lock`.
+- Two stacks, each on its own side of the wire: the server and core are Node (pnpm, Vitest), the desktop client is Rust on Rune (cargo, the toolchain pinned in `rust-toolchain.toml`). Don't introduce a third runtime or package manager.
 - Keep separation of concerns between packages as clean as possible, don't leak unwanted logic into other packages, this helps keep the app's logic untangled, modular and maintainable.
 - When writing functions, keep them minimal, they must do one thing and do it flawlessly, avoid writing big functions, instead, divide the problem in smaller pieces, and then consume those small functions in the final solution.
 - Avoid code duplication, check if there's an existing piece of logic you can reuse instead of rewriting it again.
 - Leave the code better than you found it, if you see something looks off while you're working on this, address it immediately.
-- All Kosmos state lives in `apps/server/`, which consumes `packages/core/` where all of the app's logic lives. `apps/desktop/` only renders and talks to the server over RPC.
+- All Kosmos state lives in `apps/server/`, which consumes `packages/core/` where all of the app's logic lives. `apps/desktop/` and the `crates/` it is built from only render and talk to the server over RPC.
 - NEVER write core logic in `apps/desktop/` or `apps/server/`, keep it strictly in `packages/core/`. The server is a thin transport: handlers translate a wire call into a core call and nothing more.
-- Every message that crosses a process boundary is defined once, as a zod schema, in `packages/contracts/`. Change the contract first, then both sides.
+- Every message that crosses a process boundary is defined once, as a zod schema, in `packages/contracts/`; `crates/contracts/` mirrors it type for type and reducer for reducer, and `packages/contracts/tests/rust-mirror.test.ts` writes the fixtures that keep the two in step. Change the zod contract first, then its mirror, then both sides.
 - Keep client-server UI communication responsive: lightweight interactions must update optimistically or asynchronously where appropriate, never block on full synchronous persistence or slow round trips, and avoid temporary label/disabled-state changes that cause visible layout churn.
-- Style the renderer only with the design system: semantic color tokens, the type and spacing scales, `rounded-*` and the `depth-*`/`tone-*` utilities. Missing a token? Add it to `styles/` and `index.css`, don't hand-roll it in a component. `pnpm lint` enforces this (`apps/desktop/lint/`); disable a rule only on the line, with a comment saying why.
-- The renderer's behavior comes from UI SDK (`@ui-sdk/react`): keyboard, focus, popups, lists and their ARIA. Before using it, read `node_modules/@ui-sdk/react/docs/llms.txt` and the pages of the components you need. Don't hand-roll a widget it ships (a `role="listbox"`, `"tab"`, `"slider"`… is almost always a bug), and style its parts through their `data-*` state. Design-system styling lives in `components/ui/`, one thin wrapper per part; reach for the bare part only for one-off styling.
+- Style the client only through the design system (`crates/design`): the theme's semantic colors, the type and spacing scales, radii and the `depth::*`/`tone` surfaces. Missing a token, icon or component? Add it there, don't hand-roll it in a feature crate.
+- The client's behavior comes from Rune and rune-kit: keyboard, focus, overlays, text editing, virtual lists and accessibility. Read Rune's `crates/rune/README.md` and `crates/rune-kit/README.md` (at the revision pinned in `Cargo.toml`) before using them, and don't hand-roll a widget rune-kit ships. Design-system wrappers live in `crates/design/src/components/`. Views are plain functions of the state and never mutate it; view-local state lives in `Kosmos::features`.
 - Name files after the domain concept they hold. No `utils`, `helpers` or `common` files.
 - Comments are rare and say why, not what.
 - Write tests where bugs hide: protocol parsing, security boundaries, persistence and migrations, state machines and concurrency. Don't test UI glue or copy.
-- Run `pnpm check` (typecheck, lint, tests) before committing.
+- Check the client headlessly, never in a window on the user's display: each feature crate has a gallery example (`cargo run -p <crate> --example <name>-gallery -- --scene … --snap out.png`), and the app itself runs offscreen with `--realtime --snap`.
+- Keep Rust files under ~500 lines; split by concept into a folder module before that. No `unwrap` outside tests.
+- Run `pnpm check` (typecheck, lint and clippy, Vitest and cargo tests) before committing.

@@ -1,0 +1,4 @@
+# Rune pins its toolchain; an app that builds it stays on the same one.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]

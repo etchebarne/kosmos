@@ -5,6 +5,8 @@ release/
 .DS_Store
 
 # Build output from an older layout, still present in some checkouts
-/target
 /desktop
 out/
+
+# Rust build output
+/target

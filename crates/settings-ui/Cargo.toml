@@ -1,0 +1,22 @@
+[package]
+name = "kosmos-settings"
+description = "The settings dialog, the server screens, and onboarding."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kosmos-app = { workspace = true }
+kosmos-contracts = { workspace = true }
+kosmos-design = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+kosmos-agents-ui = { workspace = true }
+kosmos-server-link = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "settings-gallery"
+path = "examples/gallery.rs"

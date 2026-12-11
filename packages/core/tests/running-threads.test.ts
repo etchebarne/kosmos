@@ -49,6 +49,7 @@ function chatOver(history: { items: ChatItem[] }, options: { db?: DatabaseSync; 
     agentName: (id) => id,
     threads: {
       find: (id) => ({ id, agent: "claude", nativeId: "old", title: "Old", cwd: "/repo", branch: null, project: null, createdAt: 0, updatedAt: 0, settled: false, running: null }),
+      whenScanned: async () => undefined,
       track: () => undefined,
       refresh: () => undefined,
       announce: () => undefined,

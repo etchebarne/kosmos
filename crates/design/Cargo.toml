@@ -1,0 +1,18 @@
+[package]
+name = "kosmos-design"
+description = "The Kosmos design system for Rune: the theme derived from the user's appearance, depth, and the components every screen is built from."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kosmos-contracts = { workspace = true }
+rune = { workspace = true }
+rune-kit = { workspace = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "design-gallery"
+path = "examples/gallery.rs"

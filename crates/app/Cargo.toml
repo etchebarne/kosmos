@@ -1,0 +1,18 @@
+[package]
+name = "kosmos-app"
+description = "The desktop client's state: its link to the server and every store the screens read. No views."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kosmos-contracts = { workspace = true }
+kosmos-rpc = { workspace = true }
+kosmos-server-link = { workspace = true }
+rune = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true
