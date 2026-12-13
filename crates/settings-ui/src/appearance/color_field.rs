@@ -2,15 +2,14 @@
 
 use kosmos_app::Kosmos;
 use kosmos_contracts::ThemeColors;
-use kosmos_design::components::{Button, ButtonSize, ButtonVariant};
+use kosmos_design::components::{Button, ButtonSize, ButtonVariant, group_row};
 use kosmos_design::mixing::from_hex;
 use kosmos_design::spacing::space;
 use kosmos_design::{Design, Mode, Theme, depth, fonts, icons};
-use rune::{El, TextEdit, Tx, col, el, row, text};
+use rune::{El, TextEdit, Tx, el, row, text};
 use rune_kit::{ColorPicker, Hsv, Placement, Popover, headless};
 
 use super::colors::{ColorRole, ColorsEditor, close_picker, derive_again, pick, toggle_picker};
-use crate::field::field_label;
 
 const PICKER_WIDTH: f32 = 240.0;
 const PICKER_HEIGHT: f32 = 144.0;
@@ -35,12 +34,7 @@ pub fn color_field(role: ColorRole, colors: &ThemeColors, mode: Mode, open: Opti
         None => popover,
     };
     let controls = row().center_y().gap(space(1.5)).children(reset_button(role, colors, mode, &key, design)).child(popover.build(&design.kit, layer));
-    row().w_full().center_y().justify_between().gap(space(4.0)).py(space(2.5)).child(names(role, theme)).child(controls)
-}
-
-fn names(role: ColorRole, theme: &Theme) -> El {
-    let description = role.description().map(|description| text(description).font(theme.text.sm).color(theme.muted_foreground));
-    col().min_w(0.0).shrink().child(field_label(role.label(), theme)).children(description)
+    group_row(role.label(), role.description(), controls, theme)
 }
 
 /// Offered only for a color the user set that can go back to being derived.

@@ -6,14 +6,15 @@ use kosmos_contracts::{Appearance, AppearancePatch, ThemeColors};
 use kosmos_design::motion::{CONTROL, eased_hover};
 use kosmos_design::palette::neutral_scale;
 use kosmos_design::spacing::{ICON, space};
-use kosmos_design::{Design, Mode, Theme, depth, icons};
-use rune::{El, TextEdit, Tx, col, icon, row, text};
+use kosmos_design::components::group;
+use kosmos_design::{Design, Mode, Theme, icons};
+use rune::{El, TextEdit, Tx, icon, row, text};
 use rune_kit::Hsv;
 use rune_kit::headless;
 
 use super::color_field::color_field;
 use crate::choice_group::{Choice, segmented_choices};
-use crate::field::field_with_aside;
+use crate::page::titled;
 
 const MODES: [Choice<Mode>; 2] = [Choice::new(Mode::Light, "Light"), Choice::new(Mode::Dark, "Dark")];
 
@@ -39,9 +40,8 @@ impl ColorRole {
 
     pub fn description(self) -> Option<&'static str> {
         match self {
-            ColorRole::Accent => Some("Primary buttons, focus rings and selections."),
             ColorRole::Surface => Some("Cards and panels."),
-            ColorRole::Background | ColorRole::Text | ColorRole::Border => None,
+            ColorRole::Background | ColorRole::Accent | ColorRole::Text | ColorRole::Border => None,
         }
     }
 
@@ -191,19 +191,13 @@ pub fn colors_editor(state: &Kosmos, appearance: &Appearance, system_dark: bool,
     } else {
         &[ColorRole::Background, ColorRole::Accent]
     };
-    let rows = roles.iter().enumerate().map(|(index, role)| {
+    let rows = roles.iter().map(|role| {
         let open = editor.picker.filter(|open| open.role == *role).map(|open| (open.hsv, &editor.hex));
-        divided(color_field(*role, colors, mode, open, design, layer), index > 0, theme)
+        color_field(*role, colors, mode, open, design, layer)
     });
-    let rows: Vec<El> = rows.collect();
-    let card = depth::surface(col().w_full().px(space(4.0)).radius(theme.radius.xl), theme).children(rows).child(divided(more_button(editor.more, theme), true, theme));
+    let rows: Vec<El> = rows.chain([more_button(editor.more, theme)]).collect();
     let modes = segmented_choices("settings-colors-mode", "Appearance to edit", &MODES, mode, design, |state, mode, _| edit_mode(state, mode));
-    field_with_aside("Colors", Some(modes), [card], theme)
-}
-
-/// A hairline above every row but the first.
-fn divided(e: El, below_another: bool, theme: &Theme) -> El {
-    if below_another { e.border_sides([1.0, 0.0, 0.0, 0.0], theme.border) } else { e }
+    titled("Colors", Some(modes), [group(rows, theme)], theme)
 }
 
 fn more_button(more: bool, theme: &Theme) -> El {

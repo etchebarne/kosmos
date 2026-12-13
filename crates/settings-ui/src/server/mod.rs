@@ -7,17 +7,22 @@ mod unreachable;
 
 use kosmos_app::Kosmos;
 use kosmos_design::Design;
-use rune::El;
+use kosmos_design::components::{group, group_row};
+use kosmos_design::spacing::space;
+use rune::{El, row};
 
 pub use connection_item::connection_item;
 pub use form::ServerForm;
 pub use unreachable::server_unreachable_screen;
 
-use crate::field::{field, hint};
+use crate::page::{hint, page, titled};
 
-const REMOTE_SERVER_HINT: &str = "A server kept running on another machine holds your threads and runs your agents there, so they keep working while this computer is off and every device sees the same work. Projects, files and agents are then that machine's.";
+const REMOTE_SERVER_HINT: &str = "A server kept running on another machine keeps your agents working while this computer is off, and shows every device the same threads. Projects, files and agents are then that machine's.";
 
 pub fn server_settings(state: &Kosmos, design: &Design) -> El {
     let theme = &design.theme;
-    field("Kosmos server", [form::server_form(state, design), hint(REMOTE_SERVER_HINT, theme)], theme)
+    let back = form::use_this_computer(state, design).unwrap_or_else(row);
+    let current = group([group_row("Kosmos server", Some(&form::connected_to(state)), back, theme)], theme);
+    let remote = titled("Connect to another server", None, [hint(REMOTE_SERVER_HINT, theme), group([form::server_form(state, None, design).py(space(4.0))], theme)], theme);
+    page([current, remote])
 }

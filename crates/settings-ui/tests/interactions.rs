@@ -77,8 +77,6 @@ fn picking_a_theme_sets_both_appearances() {
 #[test]
 fn font_corners_and_surfaces_are_each_one_press() {
     let mut runtime = settings_at(SettingsSection::Appearance);
-    runtime.wheel(760.0, 400.0, -600.0);
-    runtime.frame(0.1);
     press(&mut runtime, "settings-font-item-2");
     press(&mut runtime, "settings-corners-item-2");
     press(&mut runtime, "settings-surfaces-item-1");

@@ -4,14 +4,12 @@
 use kosmos_app::stores::connection::server_host;
 use kosmos_app::{Kosmos, server};
 use kosmos_design::components::{Button, ButtonSize, ButtonVariant, Input};
+use kosmos_design::typography::medium;
 use kosmos_design::spacing::space;
 use kosmos_design::{Design, Theme, icons};
 use kosmos_server_link::RemoteServer;
 use rune::{El, TextEdit, Tx, col, row, text};
 
-use crate::field::field_label;
-
-const FORM_WIDTH: f32 = 448.0;
 
 #[derive(Default)]
 pub struct ServerForm {
@@ -68,23 +66,38 @@ fn settle(state: &mut Kosmos, moved: Result<(), String>) {
     form.refusal = moved.err();
 }
 
-pub fn server_form(state: &Kosmos, design: &Design) -> El {
+/// `beside` is another way out, set before Connect.
+pub fn server_form(state: &Kosmos, beside: Option<El>, design: &Design) -> El {
     let theme = &design.theme;
     let fallback = ServerForm::default();
     let form = state.features.get::<ServerForm>().unwrap_or(&fallback);
-    let remote = state.connection.connection.as_ref().is_some_and(|connection| connection.remote);
-    let fields = col()
+    let connect_button = Button::new("Connect").key("server-connect").disabled(form.busy || form.named().is_none()).on_press(connect).build(design);
+    col()
+        .key("server-form")
+        .w_full()
         .gap(space(3.0))
         .child(labelled("Address", address_input(form, design), theme))
         .child(labelled("Token", token_input(form, design), theme))
-        .child(actions(form, remote, design))
-        .children(form.refusal.as_deref().map(|refusal| refusal_line(refusal, theme)));
-    let status = text(connected_to(state)).font(theme.text.sm).color(theme.muted_foreground).wrap().w_full();
-    col().key("server-form").w_full().max_w(FORM_WIDTH).gap(space(4.0)).child(status).child(fields)
+        .child(row().w_full().justify_end().gap(space(2.0)).children(beside).child(connect_button))
+        .children(form.refusal.as_deref().map(|refusal| refusal_line(refusal, theme)))
 }
 
 fn labelled(label: &str, input: El, theme: &Theme) -> El {
-    col().gap(space(1.5)).child(field_label(label, theme)).child(input)
+    col().gap(space(1.5)).child(text(label).font(medium(theme.text.sm)).color(theme.foreground)).child(input)
+}
+
+/// The way back from a remote server; None while already on this computer.
+pub fn use_this_computer(state: &Kosmos, design: &Design) -> Option<El> {
+    let remote = state.connection.connection.as_ref().is_some_and(|connection| connection.remote);
+    let busy = state.features.get::<ServerForm>().is_some_and(|form| form.busy);
+    remote.then(|| {
+        Button::new("Use this computer")
+            .key("server-use-this-computer")
+            .variant(ButtonVariant::Secondary)
+            .disabled(busy)
+            .on_press(|state: &mut Kosmos| move_to(state, None))
+            .build(design)
+    })
 }
 
 fn address_input(form: &ServerForm, design: &Design) -> El {
@@ -118,19 +131,6 @@ fn token_input(form: &ServerForm, design: &Design) -> El {
         .on_submit(connect)
         .build(design)
         .key("server-token")
-}
-
-fn actions(form: &ServerForm, remote: bool, design: &Design) -> El {
-    let connect_button = Button::new("Connect").key("server-connect").disabled(form.busy || form.named().is_none()).on_press(connect).build(design);
-    let back = remote.then(|| {
-        Button::new("Use this computer")
-            .key("server-use-this-computer")
-            .variant(ButtonVariant::Secondary)
-            .disabled(form.busy)
-            .on_press(|state: &mut Kosmos| move_to(state, None))
-            .build(design)
-    });
-    row().center_y().gap(space(2.0)).child(connect_button).children(back)
 }
 
 fn refusal_line(refusal: &str, theme: &Theme) -> El {

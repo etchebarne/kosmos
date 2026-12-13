@@ -9,10 +9,11 @@ use kosmos_design::typography::{SEMIBOLD, tight, weighted};
 use kosmos_design::{Design, Theme};
 use rune::{Align, El, col, row, text};
 
-use super::form::server_form;
+use super::form::{server_form, use_this_computer};
 
 /// As wide as the reason gets before it wraps.
 const REASON_WIDTH: f32 = 560.0;
+const FORM_WIDTH: f32 = 448.0;
 
 pub fn server_unreachable_screen(state: &Kosmos, design: &Design) -> El {
     let theme = &design.theme;
@@ -20,9 +21,14 @@ pub fn server_unreachable_screen(state: &Kosmos, design: &Design) -> El {
     match (&state.connection.failure, &state.connection.connection) {
         // Without a server there is no choice of server to change, so no form to offer.
         (Some(reason), _) => screen.child(local_failure(reason, theme)),
-        (None, Some(connection)) => screen.child(still_trying(&server_host(connection), design)).child(server_form(state, design)),
+        (None, Some(connection)) => screen.child(still_trying(&server_host(connection), design)).child(way_out(state, design)),
         (None, None) => screen,
     }
+}
+
+/// Another server to try, or back to this computer.
+fn way_out(state: &Kosmos, design: &Design) -> El {
+    server_form(state, use_this_computer(state, design), design).max_w(FORM_WIDTH)
 }
 
 fn heading(words: &str, theme: &Theme) -> El {

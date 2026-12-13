@@ -236,7 +236,7 @@ fn workspace(state: &Kosmos, cx: &mut Cx<Kosmos>, design: &Design, layer: &mut V
     let status = row()
         .w_full()
         .h(STATUS_BAR_HEIGHT)
-        .px(space(1.0))
+        .pt(1.0)
         .justify_between()
         .border_sides([1.0, 0.0, 0.0, 0.0], theme.border)
         .child(text("status bar").font(theme.text.xs).color(theme.faint_foreground).px(space(2.0)).self_center())

@@ -4,23 +4,22 @@ use kosmos_app::Kosmos;
 use kosmos_app::stores::settings;
 use kosmos_contracts::{AUTO_COMPACT_MAX_TOKENS, AUTO_COMPACT_MIN_TOKENS, ChatSettings, ChatSettingsPatch, FollowUp, IdleCompaction, SettingsPatch};
 use kosmos_design::Design;
-use kosmos_design::spacing::space;
+use kosmos_design::components::{group, group_row};
 use rune::{El, Tx, col};
 use rune_kit::{NumberField, NumberFieldState};
 
 use crate::choice_group::{Choice, segmented_choices};
-use crate::field::{field, hint};
+use crate::page::{page, titled};
 
 const FOLLOW_UPS: [Choice<FollowUp>; 2] = [Choice::new(FollowUp::Steer, "Steer"), Choice::new(FollowUp::Queue, "Queue")];
 
 const IDLE_COMPACTIONS: [Choice<IdleCompaction>; 3] = [
     Choice::new(IdleCompaction::OnReturn, "When I return"),
-    Choice::new(IdleCompaction::BeforeCacheExpires, "Before the cache expires"),
+    Choice::new(IdleCompaction::BeforeCacheExpires, "Before cache expires"),
     Choice::new(IdleCompaction::Off, "Never"),
 ];
 
-const FOLLOW_UP_HINT: &str = "What Enter does while the agent is working: steer sends the message into the running turn, queue holds it until the turn ends. Ctrl+Enter does the other for one message.";
-const IDLE_COMPACTION_HINT: &str = "A Claude Code thread over 200,000 tokens costs its whole context again once its prompt cache expires. Kosmos can offer to compact it when you come back to it, or compact it by itself just before the cache runs out.";
+const IDLE_COMPACTION_HINT: &str = "Avoids paying again for an expired cache.";
 const AUTO_COMPACT_WIDTH: f32 = 192.0;
 
 /// What is being typed into the section's fields before it is taken.
@@ -38,11 +37,17 @@ pub fn chat_settings(state: &Kosmos, design: &Design) -> El {
     let idle = segmented_choices("settings-idle-compaction", "Compact idle threads", &IDLE_COMPACTIONS, chat.idle_compaction, design, |state, idle_compaction, tx| {
         change(state, tx, ChatSettingsPatch { idle_compaction: Some(idle_compaction), ..ChatSettingsPatch::default() });
     });
-    col()
-        .gap(space(9.0))
-        .child(field("Follow-up messages", [follow_up, hint(FOLLOW_UP_HINT, theme)], theme))
-        .child(field("Compact idle threads", [idle, hint(IDLE_COMPACTION_HINT, theme)], theme))
-        .child(field("Auto-compact after", [auto_compact_input(state, chat, design), hint(auto_compact_hint(), theme)], theme))
+    let compaction = group(
+        [
+            group_row("Compact idle threads", Some(IDLE_COMPACTION_HINT), idle, theme),
+            group_row("Auto-compact after", Some(&auto_compact_hint()), auto_compact_input(state, chat, design), theme),
+        ],
+        theme,
+    );
+    page([
+        group([group_row("Follow-up messages", None, follow_up, theme)], theme),
+        titled("Compaction", None, [compaction], theme),
+    ])
 }
 
 fn change(state: &mut Kosmos, tx: &mut Tx, patch: ChatSettingsPatch) {
@@ -80,7 +85,7 @@ fn take_auto_compact(state: &mut Kosmos, tx: &mut Tx, tokens: Option<u32>) {
 
 fn auto_compact_hint() -> String {
     format!(
-        "The context size, in tokens, at which Claude Code compacts on its own: {} to {}. Leave it empty for Claude's default. Applies to sessions started from now on.",
+        "{} to {} tokens. Empty uses Claude's default.",
         grouped(AUTO_COMPACT_MIN_TOKENS),
         grouped(AUTO_COMPACT_MAX_TOKENS)
     )
@@ -113,6 +118,6 @@ mod tests {
 
     #[test]
     fn the_hint_names_the_range_the_contract_allows() {
-        assert!(auto_compact_hint().contains("100,000 to 1,000,000"));
+        assert!(auto_compact_hint().starts_with("100,000 to 1,000,000"));
     }
 }

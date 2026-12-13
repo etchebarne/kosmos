@@ -4,7 +4,7 @@ mod appearance;
 mod chat;
 mod choice_group;
 mod dialog;
-mod field;
+mod page;
 #[doc(hidden)]
 pub mod gallery_states;
 mod onboarding;
