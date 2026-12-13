@@ -11,8 +11,9 @@ pub fn status_bar(start: Vec<El>, end: Vec<El>, design: &Design) -> El {
         .role("contentinfo")
         .h(STATUS_BAR_HEIGHT)
         .w_full()
-        .px(4.0)
         .justify_between()
+        // Rune paints the border under the children, so they start below it to keep their hover inside the bar.
+        .pt(1.0)
         .border_sides([1.0, 0.0, 0.0, 0.0], theme.border)
         .child(side("status-start", start))
         .child(side("status-end", end))

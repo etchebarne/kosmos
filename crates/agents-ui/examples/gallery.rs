@@ -171,7 +171,7 @@ fn view(app: &Kosmos, cx: &mut Cx<Kosmos>) -> El {
         Page::Shelf => col().gap(20.0).w(760.0).child(heading("Agents")).child(agent_shelf(app, cx, &design, &mut layer)),
         Page::StatusBar => {
             let item = running_job_item(app, cx, &design, &mut layer);
-            let bar = row().h(STATUS_BAR_HEIGHT).w_full().justify_end().border_sides([1.0, 0.0, 0.0, 0.0], theme.border).children(item);
+            let bar = row().h(STATUS_BAR_HEIGHT).w_full().justify_end().pt(1.0).border_sides([1.0, 0.0, 0.0, 0.0], theme.border).children(item);
             col().gap(20.0).w(760.0).child(heading("Status bar")).child(bar)
         }
     };

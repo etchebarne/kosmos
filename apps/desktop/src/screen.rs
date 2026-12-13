@@ -1,7 +1,7 @@
 use kosmos_app::Kosmos;
 use kosmos_app::stores::shell::SettingsSection;
 use kosmos_app::stores::zoom;
-use kosmos_design::components::{Button, ButtonSize, ButtonVariant, TITLE_BAR_HEIGHT, plain_title_bar};
+use kosmos_design::components::{TITLE_BAR_HEIGHT, plain_title_bar, status_bar_icon, status_bar_item};
 use kosmos_design::{Design, icons};
 use rune::{Cx, El, KeyEvent, Tx, col};
 
@@ -61,10 +61,9 @@ fn workspace_screen(state: &Kosmos, cx: &mut Cx<Kosmos>, design: &Design, layer:
 }
 
 fn status_start(state: &Kosmos, cx: &mut Cx<Kosmos>, design: &Design, layer: &mut Vec<El>) -> Vec<El> {
-    let settings = Button::icon(&icons::SETTINGS, "Settings")
-        .key("open-settings")
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::IconXs)
+    let settings = status_bar_item("open-settings")
+        .label("Settings")
+        .child(status_bar_icon(&icons::SETTINGS, &design.theme))
         .on_press(|state: &mut Kosmos| state.shell.open_settings(SettingsSection::Appearance))
         .build(design);
     vec![settings, kosmos_usage::usage_status_area(state, cx, design, layer)]

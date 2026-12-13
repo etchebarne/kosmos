@@ -153,7 +153,7 @@ fn view(state: &Kosmos, cx: &mut Cx<Kosmos>) -> El {
     let theme = &design.theme;
     let mut layer = Vec::new();
     let area = usage_status_area(state, cx, &design, &mut layer);
-    let bar = row().h(STATUS_BAR_HEIGHT).w_full().px(4.0).border_sides([1.0, 0.0, 0.0, 0.0], theme.border).child(area);
+    let bar = row().h(STATUS_BAR_HEIGHT).w_full().pt(1.0).border_sides([1.0, 0.0, 0.0, 0.0], theme.border).child(area);
     rune_kit::root(col().fill(theme.background).child(spacer()).child(bar), layer)
 }
 

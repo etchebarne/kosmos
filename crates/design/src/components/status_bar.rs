@@ -1,4 +1,5 @@
-//! Status bar entries: a quiet line of icons and words that brightens under the pointer.
+//! Status bar entries: a quiet line of icons and words that brightens under the pointer. Each fills
+//! the bar's height with square corners, so its hover reads as a cell of the bar.
 
 use rune::{El, IntoPressHandler, row, text};
 use rune_kit::{Acts, headless};
@@ -70,7 +71,6 @@ impl StatusBarItem {
             .center_y()
             .gap(self.gap)
             .px(space(2.0))
-            .radius(theme.radius.sm)
             .fill(rest)
             .hover_fill(theme.muted)
             .hover_group()
