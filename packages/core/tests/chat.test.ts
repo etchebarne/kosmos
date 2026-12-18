@@ -43,7 +43,7 @@ describe("the chat ledger", () => {
     ledger.flush();
     const snapshot: ChatSnapshot = { threadId: "t", agent: "claude", cwd: "/", revision: ledger.revision, items: [...ledger.items()], state: ledger.state() };
     ledger.appendText("a", " two");
-    ledger.upsert({ kind: "tool", id: "x", createdAt: 1, tool: "command", name: "Bash", title: "ls", status: "running", input: null, output: null, diffs: [], exitCode: null, parentId: null });
+    ledger.upsert({ kind: "tool", id: "x", createdAt: 1, tool: "command", name: "Bash", title: "ls", status: "running", input: null, output: null, images: [], diffs: [], exitCode: null, parentId: null });
     ledger.appendOutput("x", "file");
     ledger.flush();
     const replayed = changes.reduce(applyChatChange, snapshot);

@@ -35,11 +35,11 @@ fn queued_actions(thread_id: &str, message: &QueuedMessage, design: &Design) -> 
     let key = |action: &str| format!("{thread_id}/queued/{}/{action}", message.id);
     let on = |thread: &str, id: &str| (thread.to_owned(), id.to_owned());
     let (thread, id) = on(thread_id, &message.id);
-    let send_now = quiet_action(key("send-now"), "Send now", move |state: &mut Kosmos| chat::send_now(state, &thread, &id), design);
+    let send_now = quiet_action(key("send-now"), "Send now", move |state: &mut Kosmos| chat::send_now(state, &thread, &id), &design.theme);
     let (thread, id) = on(thread_id, &message.id);
-    let edit = quiet_action(key("edit"), "Edit", move |state: &mut Kosmos, tx: &mut Tx| edit_queued(state, tx, &thread, &id), design);
+    let edit = quiet_action(key("edit"), "Edit", move |state: &mut Kosmos, tx: &mut Tx| edit_queued(state, tx, &thread, &id), &design.theme);
     let (thread, id) = on(thread_id, &message.id);
-    let remove = quiet_icon_action(key("remove"), &icons::X, "Remove queued message", false, move |state: &mut Kosmos| chat::unqueue(state, &thread, &id), design);
+    let remove = quiet_icon_action(key("remove"), &icons::X, "Remove queued message", false, move |state: &mut Kosmos| chat::unqueue(state, &thread, &id), &design.theme);
     let label = text("Queued").font(theme.text.xs).color(theme.faint_foreground);
     row().center_y().gap(space(1.0)).child(row().px(space(1.0)).child(label)).child(send_now).child(edit).child(remove)
 }
@@ -62,6 +62,6 @@ pub fn queued_messages(thread_id: &str, queued: &[QueuedMessage], shows_all: boo
     }
     let folded = folded_count(queued.len(), shows_all);
     let shown = queued.iter().take(folded.unwrap_or(queued.len())).map(|message| queued_message(thread_id, message, width, design));
-    let unfold = folded.map(|_| quiet_action(format!("{thread_id}/queued/show-all"), &format!("Show all {} queued", queued.len()), show_all(thread_id.to_owned()), design));
+    let unfold = folded.map(|_| quiet_action(format!("{thread_id}/queued/show-all"), &format!("Show all {} queued", queued.len()), show_all(thread_id.to_owned()), &design.theme));
     Some(col().w_full().items_end().gap(space(1.5)).role("list").children(shown).children(unfold))
 }

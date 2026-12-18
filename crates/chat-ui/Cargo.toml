@@ -13,6 +13,8 @@ kosmos-design = { workspace = true }
 rune = { workspace = true }
 rune-kit = { workspace = true, features = ["markdown"] }
 kosmos-composer = { workspace = true }
+kosmos-rpc = { workspace = true }
+base64 = "0.22"
 
 [lints]
 workspace = true

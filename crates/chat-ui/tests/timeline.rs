@@ -18,6 +18,7 @@ fn tool_item(id: &str, parent: Option<&str>) -> ToolItem {
         status: ToolStatus::Completed,
         input: None,
         output: None,
+        images: Vec::new(),
         diffs: Vec::new(),
         exit_code: None,
         parent_id: parent.map(str::to_owned),

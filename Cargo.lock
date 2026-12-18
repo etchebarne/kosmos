@@ -1790,11 +1790,13 @@ dependencies = [
 name = "kosmos-chat"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "chrono",
  "kosmos-app",
  "kosmos-composer",
  "kosmos-contracts",
  "kosmos-design",
+ "kosmos-rpc",
  "rune",
  "rune-kit",
 ]
@@ -1834,6 +1836,7 @@ version = "0.0.0"
 dependencies = [
  "kosmos-agents-ui",
  "kosmos-app",
+ "kosmos-chat",
  "kosmos-composer",
  "kosmos-contracts",
  "kosmos-design",

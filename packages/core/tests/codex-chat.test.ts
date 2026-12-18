@@ -61,6 +61,7 @@ describe("thread items", () => {
       status: "completed",
       input: null,
       output: "hi\n",
+      images: [],
       diffs: [],
       exitCode: 0,
       parentId: null,

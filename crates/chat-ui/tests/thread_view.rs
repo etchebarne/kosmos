@@ -36,7 +36,7 @@ fn said(id: &str, at: f64) -> ChatItem {
 }
 
 fn tool(id: &str) -> ChatItem {
-    ChatItem::Tool(ToolItem { id: id.into(), created_at: 0.0, tool: ToolKind::Command, name: "Bash".into(), title: format!("run {id}"), status: ToolStatus::Completed, input: None, output: None, diffs: Vec::new(), exit_code: None, parent_id: None })
+    ChatItem::Tool(ToolItem { id: id.into(), created_at: 0.0, tool: ToolKind::Command, name: "Bash".into(), title: format!("run {id}"), status: ToolStatus::Completed, input: None, output: None, images: Vec::new(), diffs: Vec::new(), exit_code: None, parent_id: None })
 }
 
 fn turns(count: usize) -> Vec<ChatItem> {

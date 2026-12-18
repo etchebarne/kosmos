@@ -1,5 +1,6 @@
 import type { ChatItem, FileDiff, ToolItem, ToolKind, ToolStatus } from "@kosmos/contracts";
 import { splitAttachmentLines } from "../attachment-prompt.ts";
+import { inlineImage } from "../tool-image-store.ts";
 import { lookup, numeric, optional, record, records, strings, text, type Wire } from "./codex-wire.ts";
 
 export interface ItemContext {
@@ -45,19 +46,19 @@ const ITEMS: Readonly<Record<string, ItemMapper>> = {
     return tool(base, "edit", "apply_patch", diffs.map((diff) => diff.path).join(", "), status(item["status"]), { diffs });
   },
   mcpToolCall: (item, base) =>
-    tool(base, "mcp", text(item["tool"]), `${text(item["server"])} · ${text(item["tool"])}`, status(item["status"]), { input: prettyArguments(item["arguments"]), output: mcpOutput(item) }),
+    tool(base, "mcp", text(item["tool"]), `${text(item["server"])} · ${text(item["tool"])}`, status(item["status"]), { input: prettyArguments(item["arguments"]), output: mcpOutput(item), images: contentImages(record(item["result"])["content"]) }),
   dynamicToolCall: (item, base) =>
-    tool(base, "other", text(item["tool"]), text(item["tool"]), status(item["status"]), { input: prettyArguments(item["arguments"]), output: contentText(item["contentItems"]) }),
+    tool(base, "other", text(item["tool"]), text(item["tool"]), status(item["status"]), { input: prettyArguments(item["arguments"]), output: contentText(item["contentItems"]), images: contentImages(item["contentItems"]) }),
   collabAgentToolCall: (item, base) =>
     tool(base, "agent", text(item["tool"]), firstLine(text(item["prompt"])) || text(item["tool"]), status(item["status"]), { input: optional(item["prompt"]) }),
   webSearch: (item, base, open) => tool(base, "search", "web_search", searchTitle(item), openStatus(open), {}),
-  imageView: (item, base, open) => tool(base, "read", "view_image", text(item["path"]), openStatus(open), {}),
+  imageView: (item, base, open) => tool(base, "read", "view_image", text(item["path"]), openStatus(open), { images: [text(item["path"])].filter(Boolean) }),
 };
 
-type ToolDetails = Partial<Pick<ToolItem, "input" | "output" | "diffs" | "exitCode">>;
+type ToolDetails = Partial<Pick<ToolItem, "input" | "output" | "images" | "diffs" | "exitCode">>;
 
 function tool(base: ItemBase, kind: ToolKind, name: string, title: string, toolStatus: ToolStatus, details: ToolDetails): ToolItem {
-  return { ...base, kind: "tool", tool: kind, name, title, status: toolStatus, input: null, output: null, diffs: [], exitCode: null, parentId: null, ...details };
+  return { ...base, kind: "tool", tool: kind, name, title, status: toolStatus, input: null, output: null, images: [], diffs: [], exitCode: null, parentId: null, ...details };
 }
 
 const STATUSES: Readonly<Record<string, ToolStatus>> = { inProgress: "running", completed: "completed", failed: "failed", declined: "declined" };
@@ -118,12 +119,21 @@ function mcpOutput(item: Wire): string | null {
   return error ?? contentText(record(item["result"])["content"]);
 }
 
-/** The text blocks of a tool's result; images and other blocks in it are left out. */
+/** The text blocks of a tool's result; its pictures are read apart, and other blocks in it are left out. */
 function contentText(content: unknown): string | null {
   const parts = records(content)
     .map((block) => block["text"])
     .filter((part): part is string => typeof part === "string");
   return parts.length === 0 ? null : parts.join("\n");
+}
+
+/** The pictures in a tool's result: MCP's own image blocks, and the ones Codex's tools hand back as data URLs. */
+function contentImages(content: unknown): string[] {
+  return records(content).flatMap((block) => {
+    if (block["type"] === "image" && typeof block["data"] === "string") return [inlineImage(text(block["mimeType"]), block["data"])];
+    const url = text(block["imageUrl"] ?? block["image_url"]);
+    return url.startsWith("data:") ? [url] : [];
+  });
 }
 
 function searchTitle(item: Wire): string {

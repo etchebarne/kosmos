@@ -15,7 +15,8 @@ use rune::{Cx, El, GrowthSpec, ScrollPos, ScrollSpec, Transition, Tx, col, el, r
 use crate::chat_layout::{column, column_content_width, effect};
 use crate::conversation_scope::Scope;
 use crate::markdown::markdown_style;
-use crate::message_items::{CopySource, MessageLook, UserMessage, assistant_message, compaction, notice, plan, user_message};
+use crate::copy_action::CopySource;
+use crate::message_items::{MessageLook, UserMessage, assistant_message, compaction, notice, plan, user_message};
 use crate::requests::approval_card;
 use crate::timeline::{TimelineRow, Turn, is_thinking};
 use crate::timeline_cache::timeline_index;
@@ -27,14 +28,17 @@ use crate::working_clock::{thinking, working, working_elsewhere};
 /// The composer is pulled up over the conversation's end by this much, so the conversation
 /// scrolls away behind the composer's middle, not its rounded top.
 pub const COMPOSER_OVERLAP: f32 = space(11.0);
+/// Room above the first turn.
+const START_ROOM: f32 = space(6.0);
 /// Room under the last turn: the composer's overlap and the space above it.
 const END_ROOM: f32 = space(21.0);
 const TURN_GAP: f32 = space(6.0);
 const ROW_GAP: f32 = space(3.0);
 /// A turn not yet measured is taken to be this tall.
 const TURN_ESTIMATE: f32 = 160.0;
-/// What a new turn's height leaves of the view, so its prompt sits at the top with room below to grow into.
-const ANCHOR_INSET: f32 = space(16.0);
+/// What a new turn's height leaves of the view: the room around the conversation, so the turn
+/// fills the view exactly and its prompt sits at the top, as high as the first turn's.
+const ANCHOR_INSET: f32 = START_ROOM + END_ROOM;
 /// The scroll-to-latest button waits this long, so a brief drift from the end doesn't flash it.
 const SCROLL_BUTTON_DELAY: f32 = 0.15;
 const SCROLL_BUTTON_LIFT: f32 = space(14.0);
@@ -74,21 +78,27 @@ fn message_key(scope: &Scope, id: &str) -> String {
     format!("{}/{id}", scope.thread_id())
 }
 
+/// A turn's rows come and go as it runs (its clock, its thinking line), so each is keyed: the
+/// rows after one that leaves keep who they are.
+fn row_key(scope: &Scope, id: &str) -> String {
+    format!("{}/{id}/row", scope.thread_id())
+}
+
 fn prompt(scope: &Scope, item: &UserItem) -> El {
     let copy = user_text(scope.thread_id().to_owned(), item.id.clone());
     let message = UserMessage { key: message_key(scope, &item.id), text: &item.text, attachments: &item.attachments, at: item.created_at, steer: item.steer, unread: false, copy };
-    user_message(message, &scope.look)
+    user_message(message, &scope.look).key(row_key(scope, &item.id))
 }
 
 /// A steer the agent hasn't read yet, shown where it will join the conversation.
 fn unread_steer(scope: &Scope, steer: &QueuedMessage) -> El {
     let copy = steer_text(scope.thread_id().to_owned(), steer.id.clone());
     let message = UserMessage { key: message_key(scope, &steer.id), text: &steer.text, attachments: &steer.attachments, at: 0.0, steer: true, unread: true, copy };
-    user_message(message, &scope.look)
+    user_message(message, &scope.look).key(row_key(scope, &steer.id))
 }
 
 fn timeline_row(scope: &Scope, row: &TimelineRow) -> El {
-    match row {
+    let shown = match row {
         TimelineRow::Assistant { item, last_word } => {
             let copy = user_text(scope.thread_id().to_owned(), item.id.clone());
             let style = markdown_style(scope.design, scope.theme().foreground);
@@ -98,6 +108,11 @@ fn timeline_row(scope: &Scope, row: &TimelineRow) -> El {
         TimelineRow::Plan(item) => plan(item, scope.design),
         TimelineRow::Notice(item) => notice(item, scope.design),
         TimelineRow::Compaction(item) => compaction(item, scope.design),
+    };
+    match row {
+        // Its fold is keyed already, and the key is what opens and closes it.
+        TimelineRow::Work { .. } => shown,
+        _ => shown.key(row_key(scope, &row.id())),
     }
 }
 
@@ -126,10 +141,10 @@ fn folded_rows<'t, 'a>(scope: &Scope, turn: &'t Turn<'a>) -> (Option<El>, &'t [T
 /// What ends the newest turn: the agent thinking, steers it hasn't read, and what it asks a yes for.
 fn turn_tail(scope: &Scope, turn: &Turn) -> Vec<El> {
     let state = &scope.chat.state;
-    let pondering = is_thinking(turn, !state.requests.is_empty()).then(|| thinking(scope.theme()));
+    let pondering = is_thinking(turn, !state.requests.is_empty()).then(|| thinking(scope.theme()).key(row_key(scope, "thinking")));
     let steers = state.steering.iter().map(|steer| unread_steer(scope, steer));
     let approvals = state.requests.iter().filter_map(|request| match request {
-        ChatRequest::Approval(approval) => Some(approval_card(scope.thread_id(), approval, scope.design)),
+        ChatRequest::Approval(approval) => Some(approval_card(scope.thread_id(), approval, scope.design).key(row_key(scope, &approval.id))),
         ChatRequest::Question(_) => None,
     });
     pondering.into_iter().chain(steers).chain(approvals).collect()
@@ -137,8 +152,8 @@ fn turn_tail(scope: &Scope, turn: &Turn) -> Vec<El> {
 
 fn turn_head(scope: &Scope, turn: &Turn) -> Vec<El> {
     let state = &scope.chat.state;
-    let clock = state.turn_started_at.filter(|_| turn.active && !turn.compaction).map(|since| working(scope.thread_id(), since, scope.look.now, scope.theme()));
-    let elsewhere = (turn.active && state.elsewhere).then(|| working_elsewhere(scope.theme()));
+    let clock = state.turn_started_at.filter(|_| turn.active && !turn.compaction).map(|since| working(scope.thread_id(), since, scope.look.now, scope.theme()).key(row_key(scope, "clock")));
+    let elsewhere = (turn.active && state.elsewhere).then(|| working_elsewhere(scope.theme()).key(row_key(scope, "elsewhere")));
     clock.into_iter().chain(elsewhere).collect()
 }
 
@@ -170,7 +185,7 @@ fn turn_row(state: &Kosmos, context: &RowContext, turn_index: usize) -> El {
     let design = Design::current(state.appearance(), context.system_dark);
     let index = timeline_index(chat);
     let turn = index.turn(&chat.items, turn_index, is_running(chat));
-    let look = MessageLook::of(state, &design, now_ms(), column_content_width(context.view[0]));
+    let look = MessageLook::of(state, &design, now_ms(), column_content_width(context.view[0])).in_thread(state, &chat.thread_id);
     let scope = Scope { state, design: &design, chat, index: &index, look };
     let anchored = thread_view_state(state, &context.thread_id).and_then(|view| view.anchored_turn.as_deref()) == Some(turn.id);
     let place = TurnPlace { newest: turn_index + 1 == index.turn_count(), anchored: anchored.then_some(context.view[1] - ANCHOR_INSET) };
@@ -272,7 +287,7 @@ pub fn conversation(state: &Kosmos, cx: &Cx<Kosmos>, design: &Design, chat: &Cha
     let key = viewport_key(thread_id);
     let view = cx.layout_size(&key).unwrap_or_default();
     let context = RowContext { thread_id: thread_id.clone(), system_dark: cx.system_dark(), view };
-    let content = column().pt(space(6.0)).pb(END_ROOM).child(turns(chat, context)).children(effects(state, chat));
+    let content = column().pt(START_ROOM).pb(END_ROOM).child(turns(chat, context)).children(effects(state, chat));
     let scrolled = thread_view_state(state, thread_id).map(|view| view.scroll.clone());
     let follows = move |at: ScrollPos| {
         if let Some(scroll) = &scrolled {

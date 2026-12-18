@@ -12,6 +12,7 @@ use crate::chat_layout::code_text;
 use crate::conversation_scope::Scope;
 use crate::diff_view::{change_count, diff_view};
 use crate::markdown::{markdown, markdown_style};
+use crate::picture_view::{asking, picture, unasked};
 use crate::timeline::WorkEntry;
 use crate::work_presentation::{reasoning_headline, reasoning_preview, tool_failed, tool_label, work_summary};
 
@@ -107,7 +108,7 @@ fn reasoning_row(scope: &Scope, item: &ReasoningItem) -> El {
     let theme = scope.theme();
     let thinking = || {
         let style = markdown_style(scope.design, theme.muted_foreground);
-        let words = markdown(format!("{}/{}/text", scope.thread_id(), item.id), &item.text, item.streaming, style, scope.design);
+        let words = markdown(format!("{}/{}/text", scope.thread_id(), item.id), &item.text, item.streaming, style, &scope.look);
         details(theme, col().child(words)).max_h(REASONING_HEIGHT).scroll(ScrollSpec::default())
     };
     opening_row(scope, &item.id, false, reasoning_summary(item, theme), thinking)
@@ -127,7 +128,7 @@ fn reasoning_summary(item: &ReasoningItem, theme: &Theme) -> El {
 }
 
 fn has_details(scope: &Scope, item: &ToolItem) -> bool {
-    item.input.is_some() || item.output.as_deref().is_some_and(|output| !output.is_empty()) || !item.diffs.is_empty() || !scope.calls(&item.id).is_empty()
+    item.input.is_some() || !item.images.is_empty() || item.output.as_deref().is_some_and(|output| !output.is_empty()) || !item.diffs.is_empty() || !scope.calls(&item.id).is_empty()
 }
 
 /// One thing the agent did: a line saying what, opening to how it went.
@@ -147,8 +148,11 @@ fn tool_details(scope: &Scope, item: &ToolItem) -> El {
     let calls = scope.calls(&item.id).into_iter().map(|call| tool_row(scope, call));
     let ink = if tool_failed(item) { theme.destructive_foreground } else { theme.muted_foreground };
     let said = item.output.as_deref().filter(|said| !said.is_empty()).map(|said| output(key("output"), said, ink, theme));
+    let drawn = item.images.iter().filter_map(|source| Some((source, scope.look.pictures.drawn(source)?)));
+    let pictures = drawn.map(|(source, image)| picture(image, "Picture from the tool", scope.thread_id(), source, theme));
+    let asks = asking(&key("pictures"), scope.thread_id(), unasked(&scope.look.pictures, &item.images));
     let exit = item.exit_code.filter(|code| *code != 0.0).map(|code| text(format!("exit {code}")).font(theme.text.xs).color(theme.faint_foreground));
-    details(theme, col().gap(space(2.0)).children(input).children(diffs).children(calls).children(said).children(exit))
+    details(theme, col().gap(space(2.0)).children(input).children(diffs).children(calls).children(said).children(pictures).children(exit).children(asks))
 }
 
 fn tool_words(scope: &Scope, item: &ToolItem) -> El {

@@ -123,6 +123,8 @@ export const ToolItemSchema = z.object({
   /** The call's arguments as text worth reading, when the title doesn't already say it all. */
   input: z.string().nullable(),
   output: z.string().nullable(),
+  /** Pictures the call returned or looked at, as files on the server's machine; `chat.image` reads one. */
+  images: z.array(z.string()),
   diffs: z.array(FileDiffSchema),
   exitCode: z.number().nullable(),
   /** The `agent` tool item this call ran under, for a subagent's work. */
@@ -389,6 +391,24 @@ export const attachmentsSave = defineMethod({
     data: z.string().max(64 * 1024 * 1024),
   }),
   result: ChatAttachmentSchema,
+});
+
+/**
+ * A picture a conversation shows, read from the server's machine: one a reply points at, or one a
+ * tool call holds. Only a file that is a picture is read.
+ */
+export const chatImage = defineMethod({
+  name: "chat.image",
+  params: z.object({
+    threadId: z.string(),
+    /** As the conversation has it: an absolute path, one relative to the thread's folder, or a `file:` URL. */
+    source: z.string().max(4096),
+  }),
+  result: z.object({
+    mediaType: z.string(),
+    /** Base64. */
+    data: z.string(),
+  }),
 });
 
 export const chatChanged = defineEvent({ name: "chat.changed", payload: ChatChangedSchema });

@@ -17,7 +17,7 @@ import { createThreadWatch, type RunningElsewhere } from "../src/threads/thread-
 const SELECTION: TurnSelection = { model: null, effort: null, access: "full" };
 const said = (id: string, text: string): ChatItem => ({ kind: "user", id, createdAt: 1, text, attachments: [], steer: false });
 const answered = (id: string, text: string): ChatItem => ({ kind: "assistant", id, createdAt: 1, text, streaming: false });
-const call = (id: string, status: "running" | "completed"): ChatItem => ({ kind: "tool", id, createdAt: 1, tool: "command", name: "Bash", title: "ls", status, input: null, output: null, diffs: [], exitCode: null, parentId: null });
+const call = (id: string, status: "running" | "completed"): ChatItem => ({ kind: "tool", id, createdAt: 1, tool: "command", name: "Bash", title: "ls", status, input: null, output: null, images: [], diffs: [], exitCode: null, parentId: null });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function database(): DatabaseSync {

@@ -28,6 +28,8 @@ import type { AgentAdapter, AgentSession, SessionSink, StoredConversation, TurnI
 import { type ChatLedger, createChatLedger } from "./chat-ledger.ts";
 import { createCommandCatalog } from "./command-catalog.ts";
 import { type CompactionLog, createCompactionLog } from "./compaction-log.ts";
+import { type ImageFile, readImageFile } from "./image-file.ts";
+import { forgetfulImageStore, type ToolImageStore } from "./tool-image-store.ts";
 import { forgetfulJournal, type TurnJournal, type Unfinished } from "./turn-journal.ts";
 
 /** A session nobody has talked to for this long gives its process back. */
@@ -66,6 +68,8 @@ export interface ChatService {
   sendNow(threadId: string, messageId: string): Promise<void>;
   /** Lets a held queue go on. */
   resume(threadId: string): void;
+  /** A picture the thread's conversation shows, by the path a reply or a tool call gives it. */
+  image(threadId: string, source: string): Promise<ImageFile>;
   /** Whether Kosmos itself is running a turn on the thread. */
   runs(threadId: string): boolean;
   /**
@@ -89,6 +93,8 @@ export interface ChatServiceOptions {
   readonly settings: () => Pick<ChatSettings, "idleCompaction" | "autoCompactAt">;
   /** Where running turns and queued messages are kept for a server that stops mid-work; nowhere when absent. */
   readonly journal?: TurnJournal;
+  /** Where the pictures tool calls return are kept; they're left out when absent. */
+  readonly images?: ToolImageStore;
   readonly emit: (event: ServerEvent) => void;
   readonly now?: () => number;
 }
@@ -133,6 +139,7 @@ interface ThreadRecord {
 export function createChatService(options: ChatServiceOptions): ChatService {
   const now = options.now ?? Date.now;
   const journal = options.journal ?? forgetfulJournal;
+  const images = options.images ?? forgetfulImageStore;
   const records = new Map<string, ThreadRecord>();
   const loading = new Map<string, Promise<ThreadRecord>>();
   const optionsByAgent = new Map<AgentId, Promise<AgentChatOptions>>();
@@ -171,7 +178,7 @@ export function createChatService(options: ChatServiceOptions): ChatService {
     };
     const compactions = createCompactionLog(ledger, now);
     const sink: SessionSink = {
-      upsert: ledger.upsert,
+      upsert: (item) => ledger.upsert(images.keep(item)),
       item: ledger.item,
       appendText: ledger.appendText,
       appendOutput: ledger.appendOutput,
@@ -287,7 +294,8 @@ export function createChatService(options: ChatServiceOptions): ChatService {
   };
 
   const readHistory = async (agent: AgentId, nativeId: string, cwd: string, live: boolean): Promise<StoredConversation> => {
-    return adapterFor(agent).history({ runtime: await runtimeFor(agent), nativeId, cwd, live });
+    const stored = await adapterFor(agent).history({ runtime: await runtimeFor(agent), nativeId, cwd, live });
+    return { ...stored, items: stored.items.map(images.keep) };
   };
 
   /** Begins, goes on or stops watching a thread, by whether another app is running it and how far its history has got. */
@@ -583,6 +591,11 @@ export function createChatService(options: ChatServiceOptions): ChatService {
     },
     async open(threadId) {
       return snapshot(await load(threadId));
+    },
+    async image(threadId, source) {
+      const thread = records.get(threadId) ?? (await findThread(threadId));
+      if (!thread) throw new Error("That thread is no longer in its agent's history.");
+      return readImageFile(thread.cwd, source);
     },
     async start(thread) {
       if (isCompactCommand(thread)) throw new Error(NOTHING_TO_COMPACT);

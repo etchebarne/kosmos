@@ -84,6 +84,22 @@ pub struct AttachmentsSaveParams {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ChatImageParams {
+    pub thread_id: String,
+    /// As the conversation has it: an absolute path, one relative to the thread's folder, or a `file:` URL.
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatImage {
+    pub media_type: String,
+    /// Base64.
+    pub data: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChatCommandsChanged {
     pub agent_id: AgentId,
     pub cwd: String,
@@ -122,6 +138,11 @@ define_method!(
 define_method!(
     /// Keeps bytes that have no path of their own (a pasted image) so they can be attached.
     AttachmentsSaveMethod, "attachments.save", AttachmentsSaveParams => ChatAttachment
+);
+define_method!(
+    /// A picture a conversation shows, read from the server's machine: one a reply points at, or one a
+    /// tool call holds. Only a file that is a picture is read.
+    ChatImageMethod, "chat.image", ChatImageParams => ChatImage
 );
 
 define_event!(ChatChangedEvent, "chat.changed", ChatChanged);

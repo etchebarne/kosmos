@@ -35,6 +35,7 @@ export function createHandlers(kosmos: Kosmos): Handlers<Methods> {
     "chat.unqueue": ({ threadId, messageId }) => (chat.unqueue(threadId, messageId), {}),
     "chat.sendNow": async ({ threadId, messageId }) => (await chat.sendNow(threadId, messageId), {}),
     "chat.resume": ({ threadId }) => (chat.resume(threadId), {}),
+    "chat.image": ({ threadId, source }) => chat.image(threadId, source),
     "attachments.save": ({ name, mediaType, data }) => kosmos.saveAttachment(name, mediaType, data),
     "workspaces.get": () => workspaces.snapshot(),
     "workspaces.open": ({ path }) => workspaces.open(path),

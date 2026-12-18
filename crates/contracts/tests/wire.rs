@@ -80,7 +80,7 @@ macro_rules! for_each_method {
         $apply!(
             AgentsCancelJobMethod, AgentsInstallMethod, AgentsListMethod, AgentsRefreshMethod, AgentsResizeJobMethod, AgentsSignInMethod,
             AgentsUpdateMethod, AgentsWriteJobInputMethod, AttachmentsSaveMethod, BranchesListMethod, BranchesSwitchMethod,
-            ChatCommandsMethod, ChatInterruptMethod, ChatOpenMethod, ChatOptionsMethod, ChatRespondMethod, ChatResumeMethod,
+            ChatCommandsMethod, ChatImageMethod, ChatInterruptMethod, ChatOpenMethod, ChatOptionsMethod, ChatRespondMethod, ChatResumeMethod,
             ChatSendMethod, ChatSendNowMethod, ChatStartMethod, ChatUnqueueMethod, FoldersListMethod, OnboardingCompleteMethod,
             OnboardingStateMethod, ServerInfoMethod, SettingsGetMethod, SettingsUpdateMethod, ThreadsGetMethod, ThreadsRefreshMethod,
             ThreadsSettleMethod, UsageGetMethod, UsageRefreshMethod, UsageWatchMethod, WorkspacesChangeMethod, WorkspacesGetMethod,

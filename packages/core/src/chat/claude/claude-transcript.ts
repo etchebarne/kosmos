@@ -2,6 +2,7 @@ import { type ChatItem, isCompactCommand, type SlashCommand, type ToolItem } fro
 import { cleanPrompt } from "../../threads/claude-threads.ts";
 import type { SessionSink } from "../agent-session.ts";
 import { splitAttachmentLines } from "../attachment-prompt.ts";
+import { inlineImage } from "../tool-image-store.ts";
 import { describeClaudeTool, todoEntries } from "./claude-tools.ts";
 
 /** Any message Claude Code emits or keeps in a transcript, read structurally: its shapes outgrow any type. */
@@ -102,14 +103,14 @@ export function createClaudeTranscript(sink: SessionSink, now: () => number): Cl
       sink.upsert({ kind: "plan", id: planItemId, createdAt: sink.item(planItemId)?.createdAt ?? now(), entries: todos });
       return;
     }
-    const tool: ToolItem = { kind: "tool", id, createdAt: now(), name, status: "running", output: null, exitCode: null, parentId, ...describeClaudeTool(name, input) };
+    const tool: ToolItem = { kind: "tool", id, createdAt: now(), name, status: "running", output: null, images: [], exitCode: null, parentId, ...describeClaudeTool(name, input) };
     sink.upsert(tool);
   };
 
   const toolResult = (block: Block) => {
     const item = sink.item(text(block["tool_use_id"]));
     if (item?.kind !== "tool") return;
-    sink.upsert({ ...item, status: block["is_error"] === true ? "failed" : "completed", output: resultText(block["content"]) });
+    sink.upsert({ ...item, status: block["is_error"] === true ? "failed" : "completed", output: resultText(block["content"]), images: resultImages(block["content"]) });
   };
 
   const assistantMessage = (message: ClaudeMessage) => {
@@ -234,13 +235,22 @@ function reasoning(id: string, value: string, streaming: boolean, durationMs: nu
   return { kind: "reasoning", id, createdAt, text: value, streaming, durationMs };
 }
 
-/** A tool result's text; images and other blocks in it are left out. */
+/** A tool result's text; its pictures are read apart, and other blocks in it are left out. */
 function resultText(content: unknown): string {
   if (typeof content === "string") return content;
   return blocks(content)
     .filter((block) => block["type"] === "text")
     .map((block) => text(block["text"]))
     .join("\n");
+}
+
+/** The pictures in a tool result, such as the one a Read opened or a screenshot a tool took. */
+function resultImages(content: unknown): string[] {
+  return blocks(content)
+    .filter((block) => block["type"] === "image")
+    .map((block) => record(block["source"]))
+    .filter((source) => source["type"] === "base64")
+    .map((source) => inlineImage(text(source["media_type"]), text(source["data"])));
 }
 
 function blocks(value: unknown): Block[] {

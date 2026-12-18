@@ -122,7 +122,7 @@ const CHAT_ITEMS: ChatItem[] = [
   { kind: "user", id: "u", createdAt: 1, text: "hi", attachments: [], steer: false },
   { kind: "assistant", id: "a", createdAt: 2, text: "He", streaming: true },
   { kind: "reasoning", id: "r", createdAt: 3, text: "", streaming: true, durationMs: null },
-  { kind: "tool", id: "t", createdAt: 4, tool: "command", name: "Bash", title: "ls", status: "running", input: null, output: null, diffs: [], exitCode: null, parentId: null },
+  { kind: "tool", id: "t", createdAt: 4, tool: "command", name: "Bash", title: "ls", status: "running", input: null, output: null, images: [], diffs: [], exitCode: null, parentId: null },
   { kind: "plan", id: "p", createdAt: 5, entries: [] },
 ];
 

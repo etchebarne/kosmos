@@ -30,7 +30,11 @@ fn elapsed_between(from: Option<f64>, to: Option<f64>) -> Option<f64> {
 | Steered turn | `Worked for 1m 2s` | `Worked for 8.0s` |
 | No timestamps | `Worked for 0.1s` | `Worked` |
 
-Run `pnpm check` to see it pass.";
+Run `pnpm check` to see it pass:
+
+```
+pnpm check
+```";
 
 fn user(id: &str, at: f64, text: &str) -> ChatItem {
     ChatItem::User(UserItem { id: id.into(), created_at: at, text: text.into(), attachments: Vec::new(), steer: false })
@@ -45,7 +49,7 @@ fn thought(id: &str, text: &str, streaming: bool) -> ChatItem {
 }
 
 fn tool(id: &str, kind: ToolKind, name: &str, title: &str) -> ToolItem {
-    ToolItem { id: id.into(), created_at: 0.0, tool: kind, name: name.into(), title: title.into(), status: ToolStatus::Completed, input: None, output: None, diffs: Vec::new(), exit_code: None, parent_id: None }
+    ToolItem { id: id.into(), created_at: 0.0, tool: kind, name: name.into(), title: title.into(), status: ToolStatus::Completed, input: None, output: None, images: Vec::new(), diffs: Vec::new(), exit_code: None, parent_id: None }
 }
 
 fn notice(id: &str, at: f64, level: NoticeLevel, ends: Option<NoticeEnds>, text: &str) -> ChatItem {
@@ -215,6 +219,19 @@ pub fn attachments(now: f64) -> ChatSnapshot {
     let paste = (1..=40).map(|line| format!("line {line} of a long paste that goes on")).collect::<Vec<_>>().join("\n");
     let steer = UserItem { id: "u10".into(), created_at: now - 30_000.0, text: paste, attachments: Vec::new(), steer: true };
     chat(vec![ChatItem::User(prompt), said("a9", now - 50_000.0, "", false), ChatItem::User(steer), said("a10", now - 20_000.0, "They match.", false)], idle())
+}
+
+pub const SCREENSHOT: &str = "shots/timeline.png";
+pub const TALL_SHOT: &str = "/tmp/kosmos/tall.png";
+/// A tool call with a picture, which a scene opens to show it.
+pub const PICTURE_CALL: &str = "t-shot";
+pub const PICTURE_TURN_FOLD: &str = "u11:fold";
+
+/// Pictures in a reply and in a tool call: one drawn, one too tall for its own size, one that isn't there.
+pub fn pictures(now: f64) -> ChatSnapshot {
+    let shot = ToolItem { images: vec![TALL_SHOT.into()], ..tool(PICTURE_CALL, ToolKind::Read, "Read", TALL_SHOT) };
+    let reply = format!("Here is the timeline after the change:\n\n![The timeline]({SCREENSHOT})\n\nThe one from before is gone: ![The old timeline](shots/before.png)");
+    chat(vec![user("u11", now - MINUTE, "Show me how it looks now."), ChatItem::Tool(shot), said("a11", now - 20_000.0, &reply, false)], idle())
 }
 
 /// An old thread: `turns` prompts, each with work and an answer.

@@ -2,10 +2,9 @@
 //! lines that mark what happened to the thread.
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use kosmos_app::attachment_reference::is_image;
-use kosmos_app::{Kosmos, Timer};
+use kosmos_app::Kosmos;
 use kosmos_contracts::{AssistantItem, ChatAttachment, CompactionItem, CompactionStatus, NoticeItem, NoticeLevel, PlanEntry, PlanEntryStatus, PlanItem};
 use kosmos_design::components::spinner::sized_spinner;
 use kosmos_design::conversation::{fade_out_bottom, shimmer_text};
@@ -13,24 +12,22 @@ use kosmos_design::corners::FULL;
 use kosmos_design::mixing::fade;
 use kosmos_design::spacing::{ICON_SM, ICON_XS, space};
 use kosmos_design::{Design, icons};
-use rune::{Color, El, Tx, col, el, icon, rich, row, text};
+use rune::{Color, El, col, el, icon, rich, row, text};
 use rune_kit::MarkdownStyle;
 
+use crate::chat_images::{ThreadPictures, thread_pictures};
 use crate::chat_layout::relaxed;
 use crate::chat_presentation::{compaction_label, format_timestamp};
 use crate::inline_attachment::{ShownPrompt, shown_prompt};
 use crate::markdown::markdown;
-use crate::quiet_action::{quiet_action, quiet_icon_action};
+use crate::copy_action::{CopySource, copy_action};
+use crate::quiet_action::quiet_action;
 use crate::view_state::{ChatViews, chat_views};
 
 /// A message taller than twice this folds to it, so one long paste doesn't bury the thread.
 const FOLDED_HEIGHT: f32 = 176.0;
 /// How much of its column a message may take.
 const MESSAGE_SHARE: f32 = 0.8;
-const COPIED: Duration = Duration::from_millis(1000);
-
-/// What a message's copy button copies, read when it's pressed so no row carries its text twice.
-pub type CopySource = Rc<dyn Fn(&Kosmos) -> Option<String>>;
 
 /// What every message is drawn with.
 pub struct MessageLook<'a> {
@@ -39,18 +36,26 @@ pub struct MessageLook<'a> {
     pub now: f64,
     /// The reading column's inner width, which a message's own width is a share of.
     pub column_width: f32,
+    /// The thread the messages are in, when they are in one, and the pictures it has so far.
+    pub thread_id: Option<&'a str>,
+    pub pictures: Rc<ThreadPictures>,
 }
 
 impl<'a> MessageLook<'a> {
     pub fn of(state: &'a Kosmos, design: &'a Design, now: f64, column_width: f32) -> Self {
-        MessageLook { design, views: chat_views(state), now, column_width }
+        MessageLook { design, views: chat_views(state), now, column_width, thread_id: None, pictures: Rc::default() }
+    }
+
+    /// The look for a thread's own messages, which may show its pictures.
+    pub fn in_thread(self, state: &Kosmos, thread_id: &'a str) -> Self {
+        MessageLook { thread_id: Some(thread_id), pictures: thread_pictures(state, thread_id), ..self }
     }
 
     fn is_expanded(&self, key: &str) -> bool {
         self.views.is_some_and(|views| views.expanded_messages.contains(key))
     }
 
-    fn just_copied(&self, key: &str) -> bool {
+    pub(crate) fn just_copied(&self, key: &str) -> bool {
         self.views.is_some_and(|views| views.copied.as_deref() == Some(key))
     }
 }
@@ -128,7 +133,7 @@ fn user_bubble(key: &str, shown: &ShownPrompt, look: &MessageLook) -> El {
     let body = col().max_w(width).px(space(4.0)).py(space(2.5)).radius(theme.radius.xxl).fill(theme.secondary).child(bubble_text(shown, look));
     let body = if foldable && !expanded { fade_out_bottom(body.max_h(FOLDED_HEIGHT).clip_rounded(theme.radius.xxl), FOLDED_HEIGHT) } else { body };
     let label = if expanded { "Show less" } else { "Show full message" };
-    let unfold = foldable.then(|| quiet_action(format!("{key}/unfold"), label, toggle_expanded(key.to_owned()), look.design).expanded(expanded));
+    let unfold = foldable.then(|| quiet_action(format!("{key}/unfold"), label, toggle_expanded(key.to_owned()), &look.design.theme).expanded(expanded));
     col().items_end().gap(space(1.0)).child(body).children(unfold)
 }
 
@@ -136,7 +141,7 @@ fn user_bubble(key: &str, shown: &ShownPrompt, look: &MessageLook) -> El {
 pub fn assistant_message(key: String, item: &AssistantItem, last_word: bool, style: MarkdownStyle, copy: CopySource, look: &MessageLook) -> El {
     let theme = &look.design.theme;
     let empty = !item.streaming && item.text.trim().is_empty();
-    let body = if empty { text("(empty response)").font(theme.text.sm).color(theme.faint_foreground) } else { markdown(format!("{key}/text"), &item.text, item.streaming, style, look.design) };
+    let body = if empty { text("(empty response)").font(theme.text.sm).color(theme.faint_foreground) } else { markdown(format!("{key}/text"), &item.text, item.streaming, style, look) };
     let actions = (last_word && !empty).then(|| message_actions(&key, true, item.created_at, copy, look));
     col().w_full().gap(space(1.5)).hover_group().child(body).children(actions)
 }
@@ -149,23 +154,8 @@ fn message_actions(key: &str, has_text: bool, at: f64, copy: CopySource, look: &
     row().h(space(5.0)).center_y().gap(space(1.5)).group_opacity(0.0, 1.0).children(time).children(button)
 }
 
-fn forget_copied(state: &mut Kosmos, _tx: &mut Tx) {
-    state.features.get_mut::<ChatViews>().copied = None;
-}
-
-fn copy_message(key: String, copy: CopySource) -> impl Fn(&mut Kosmos, &mut Tx) {
-    move |state, tx| {
-        let Some(text) = copy(state) else { return };
-        tx.copy(text);
-        state.features.get_mut::<ChatViews>().copied = Some(key.clone());
-        state.timers.arm(Timer::CopiedMessage, COPIED, forget_copied, tx);
-    }
-}
-
 fn copy_button(key: &str, copy: CopySource, look: &MessageLook) -> El {
-    let copied = look.just_copied(key);
-    let (glyph, name) = if copied { (&icons::CHECK, "Copied") } else { (&icons::COPY, "Copy message") };
-    quiet_icon_action(format!("{key}/copy"), glyph, name, copied, copy_message(key.to_owned(), copy), look.design)
+    copy_action(key, copy, "Copy message", look.just_copied(key), &look.design.theme)
 }
 
 pub fn attachment_chip(attachment: &ChatAttachment, design: &Design) -> El {

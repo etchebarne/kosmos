@@ -82,6 +82,8 @@ pub struct ToolItem {
     /// The call's arguments as text worth reading, when the title doesn't already say it all.
     pub input: Option<String>,
     pub output: Option<String>,
+    /// Pictures the call returned or looked at, as files on the server's machine; `chat.image` reads one.
+    pub images: Vec<String>,
     pub diffs: Vec<FileDiff>,
     pub exit_code: Option<f64>,
     /// The `agent` tool item this call ran under, for a subagent's work.

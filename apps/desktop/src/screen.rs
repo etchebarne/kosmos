@@ -57,6 +57,7 @@ fn workspace_screen(state: &Kosmos, cx: &mut Cx<Kosmos>, design: &Design, layer:
     kosmos_settings::settings_dialog(state, cx, design, layer);
     kosmos_workspace::dialogs(state, cx, design, layer);
     kosmos_agents_ui::job_dialog(state, cx, design, layer);
+    kosmos_chat::picture_viewer(state, cx, design, layer);
     col().key("workspace-screen").child(bar).child(main).child(status)
 }
 

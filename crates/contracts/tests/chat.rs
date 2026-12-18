@@ -14,6 +14,7 @@ fn tool(id: &str, output: Option<&str>) -> ChatItem {
         status: ToolStatus::Running,
         input: None,
         output: output.map(str::to_owned),
+        images: vec![],
         diffs: vec![],
         exit_code: None,
         parent_id: None,

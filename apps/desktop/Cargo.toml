@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 kosmos-agents-ui = { workspace = true }
 kosmos-app = { workspace = true }
+kosmos-chat.workspace = true
 kosmos-composer = { workspace = true }
 kosmos-contracts = { workspace = true }
 kosmos-design = { workspace = true }

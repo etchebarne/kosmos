@@ -1,4 +1,5 @@
 import type { FileDiff, ToolItem, ToolKind, ToolStatus } from "@kosmos/contracts";
+import { inlineImage } from "../tool-image-store.ts";
 import { type Json, list, optional, record, text } from "./acp-message.ts";
 
 const TOOL_KINDS: Readonly<Record<string, ToolKind>> = {
@@ -28,7 +29,7 @@ export function toolItemId(toolCallId: string): string {
 }
 
 export function newToolItem(id: string, createdAt: number): ToolItem {
-  return { kind: "tool", id, createdAt, tool: "other", name: "", title: "", status: "running", input: null, output: null, diffs: [], exitCode: null, parentId: null };
+  return { kind: "tool", id, createdAt, tool: "other", name: "", title: "", status: "running", input: null, output: null, images: [], diffs: [], exitCode: null, parentId: null };
 }
 
 /**
@@ -50,6 +51,7 @@ export function mergeToolCall(item: ToolItem, call: Json): ToolItem {
     input: tool === "other" && Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : tool === "other" ? item.input : null,
     status,
     output: content ? contentOutput(content, item.output) : item.output,
+    images: content ? contentImages(content, item.images) : item.images,
     diffs: content ? contentDiffs(content, item.diffs) : item.diffs,
     exitCode: status === "running" ? item.exitCode : (exitCode(record(call["rawOutput"])) ?? item.exitCode),
   };
@@ -90,6 +92,11 @@ function subject(input: Json): string | null {
 function contentOutput(content: readonly Json[], before: string | null): string | null {
   const texts = content.filter((entry) => entry["type"] === "content" && record(entry["content"])["type"] === "text").map((entry) => text(record(entry["content"])["text"]));
   return texts.length === 0 ? before : texts.join("\n") || null;
+}
+
+function contentImages(content: readonly Json[], before: string[]): string[] {
+  const pictures = content.filter((entry) => entry["type"] === "content").map((entry) => record(entry["content"])).filter((shown) => shown["type"] === "image");
+  return pictures.length === 0 ? before : pictures.map((shown) => inlineImage(text(shown["mimeType"]), text(shown["data"])));
 }
 
 function contentDiffs(content: readonly Json[], before: FileDiff[]): FileDiff[] {

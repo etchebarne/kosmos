@@ -13,6 +13,7 @@ import {
 } from "./agents.ts";
 import {
   attachmentsSave,
+  chatImage,
   chatChanged,
   chatCommands,
   chatCommandsChanged,
@@ -65,6 +66,7 @@ export const methods = {
   [chatSendNow.name]: chatSendNow,
   [chatResume.name]: chatResume,
   [attachmentsSave.name]: attachmentsSave,
+  [chatImage.name]: chatImage,
   [workspacesGet.name]: workspacesGet,
   [workspacesOpen.name]: workspacesOpen,
   [workspacesChange.name]: workspacesChange,

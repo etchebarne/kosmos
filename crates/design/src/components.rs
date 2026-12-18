@@ -4,6 +4,7 @@
 
 pub mod button;
 pub mod dialog;
+pub mod image_preview;
 pub mod disclosure;
 pub mod group;
 pub mod input;
@@ -16,6 +17,7 @@ pub mod tooltip;
 
 pub use button::{Button, ButtonSize, ButtonVariant};
 pub use dialog::{dialog, dialog_backdrop, dialog_footer};
+pub use image_preview::image_preview_scrim;
 pub use disclosure::{Disclosure, disclosure_button};
 pub use group::{group, group_row, row_names};
 pub use input::Input;

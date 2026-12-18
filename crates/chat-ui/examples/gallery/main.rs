@@ -9,13 +9,13 @@ use kosmos_app::stores::drafts::new_thread_draft;
 use kosmos_app::stores::settings::SettingsStore;
 use kosmos_app::{Kosmos, PaneContext, kosmos};
 use kosmos_chat::wall_clock::now_ms;
-use kosmos_chat::{new_thread_view, thread_view};
+use kosmos_chat::{chat_images, new_thread_view, thread_view};
 use kosmos_contracts::{
     AccessMode, AgentAuth, AgentAuthStatus, AgentId, AgentReadiness, AgentStatus, ChatSnapshot, ColorScheme, Message, Settings, Tab, TurnSelection, Workspace,
     default_settings, single_pane_layout,
 };
 use kosmos_design::{Design, fonts};
-use rune::{AppSpec, Cx, El, col};
+use rune::{AppSpec, Cx, El, Tx, col};
 
 const TAB: &str = "tab";
 const PANE: PaneContext = PaneContext { pane_id: "pane", focused: true };
@@ -66,6 +66,13 @@ fn show(state: &mut Kosmos, shown: Shown, scheme: ColorScheme) {
 fn show_chat(state: &mut Kosmos, chat: ChatSnapshot, scheme: ColorScheme) {
     show(state, Shown::Thread, scheme);
     state.chats.chats.insert(chat.thread_id.clone(), chat);
+}
+
+fn show_pictures(state: &mut Kosmos, scheme: ColorScheme) {
+    show_chat(state, conversations::pictures(now_ms()), scheme);
+    [conversations::PICTURE_TURN_FOLD, conversations::PICTURE_CALL].iter().for_each(|row| state.timeline_views.set_open(THREAD, row, true));
+    chat_images::hold(state, 1.0, THREAD, conversations::SCREENSHOT, include_bytes!("screenshot.png").to_vec());
+    chat_images::hold(state, 1.0, THREAD, conversations::TALL_SHOT, include_bytes!("tall.png").to_vec());
 }
 
 fn first_message() -> Message {
@@ -125,6 +132,7 @@ const SCENES: &[Scene] = scenes! {
     "queued" => |state: &mut Kosmos, scheme| show_chat(state, conversations::queued(now_ms()), scheme),
     "send-error" => show_send_error,
     "attachments" => |state: &mut Kosmos, scheme| show_chat(state, conversations::attachments(now_ms()), scheme),
+    "pictures" => show_pictures,
     "long" => |state: &mut Kosmos, scheme| show_chat(state, conversations::long(now_ms(), 2_000), scheme),
     "opening" => |state: &mut Kosmos, scheme| show(state, Shown::Thread, scheme),
     "open-error" => show_open_error,
@@ -144,8 +152,13 @@ fn view(state: &Kosmos, cx: &mut Cx<Kosmos>) -> El {
         Shown::Thread => thread_view(state, cx, &design, &mut layer, THREAD, PANE),
         Shown::NewThread => new_thread_view(state, cx, &design, &mut layer, TAB, &workspace(), PANE),
     };
+    kosmos_chat::picture_viewer(state, cx, &design, &mut layer);
     let body = col().w_full().h_full().fill(design.theme.background).child(screen);
     rune_kit::root(body, layer)
+}
+
+fn poll(state: &mut Kosmos, now: f64, tx: &mut Tx) -> bool {
+    kosmos::poll(state, now, tx) | kosmos_chat::poll(state, now, tx)
 }
 
 fn main() {
@@ -153,7 +166,7 @@ fn main() {
         scenes: SCENES,
         fonts: fonts::FONTS,
         families: fonts::families(default_settings().appearance.font),
-        poll: Some(kosmos::poll),
+        poll: Some(poll),
         ..AppSpec::new("Kosmos conversation", (1280.0, 800.0), init, view)
     });
 }

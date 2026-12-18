@@ -5,6 +5,7 @@ import { createAgentService, type AgentService } from "./agents/agent-service.ts
 import { agentAdapters } from "./chat/adapter-catalog.ts";
 import { createAttachmentStore } from "./chat/attachment-store.ts";
 import { type ChatService, createChatService } from "./chat/chat-service.ts";
+import { createToolImageStore } from "./chat/tool-image-store.ts";
 import { createTurnJournal } from "./chat/turn-journal.ts";
 import { listBranches, switchBranch } from "./git/branches.ts";
 import { childEnvironment } from "./host/child-environment.ts";
@@ -79,6 +80,7 @@ export function createKosmos(options: KosmosOptions): Kosmos {
     threads,
     settings: () => settings.read().chat,
     journal: createTurnJournal(db),
+    images: createToolImageStore(options.dataDir),
     elsewhere: () => watch.running(),
     emit,
   });

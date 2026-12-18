@@ -30,9 +30,9 @@ fn on_focus(state: &mut Kosmos, focused: bool, tx: &mut Tx) {
     kosmos_composer::window_focus_changed(state, focused, tx);
 }
 
-/// Timers first, then the window follows whatever appearance they or the server left behind.
+/// Timers and an opened picture's glide first, then the window follows whatever appearance they or the server left behind.
 fn poll(state: &mut Kosmos, now: f64, tx: &mut Tx) -> bool {
-    let changed = kosmos::poll(state, now, tx);
+    let changed = kosmos::poll(state, now, tx) | kosmos_chat::poll(state, now, tx);
     kosmos_settings::apply_appearance(state, tx);
     changed
 }
